@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>FULL COURSE — One Dungeon, One Feast</title>
 <link rel="icon" type="image/png" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FULL COURSE">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: #000; color: #eee; font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
@@ -190,6 +196,46 @@ defMat("光る茸","茸・植物類",4,0.2,3); defMat("水","特殊類",1,0.5,0)
 defMat("結晶","鉱物類",3,0.2,0);
 const MON = {}; for (const m of MONSTERS) MON[m[0]] = { id:m[0], name:m[1], layer:m[2], hp:m[3], atk:m[4], xp:m[5], img:m[6],
   parts: m[7].map(p => ({ part:p[0], mat:p[1] })), rare: m[8][0] };
+/* ===== 第二部「大樹の内部」データ（データ定義 v0.9 で確定） ===== */
+const MONSTERS2 = [
+ ["t01","根喰いグリ",1,125,23,130,"m21-guri",[["身","グリ肉","肉類",4,0.9,3],["殻","根殻","硬質類",3,0.4,0]],["黄金グリ脂","特殊類",5,0.3,0]],
+ ["t02","菌糸ゴーレム",1,150,21,145,"m22-mycelium-golem",[["核","菌糸核","茸・植物類",4,0.4,3],["腕","菌糸塊","茸・植物類",3,0.7,3]],["胞子の宝石","特殊類",5,0.1,0]],
+ ["t03","根縛りツタヘビ",1,120,26,140,"m23-vine-snake",[["身","ツタヘビ肉","肉類",4,0.8,3],["皮","根縛り皮","特殊類",3,0.3,0]],["縛り蔦の実","茸・植物類",5,0.2,3]],
+ ["t04","大根喰いモール",1,140,24,150,"m24-great-mole",[["背肉","大モール肉","肉類",4,1.1,3],["前脚","掘り大爪","硬質類",3,0.3,0]],["脂ののった大モール肉","肉類",5,1.1,3]],
+ ["t05","樹皮アリ",2,150,28,175,"m25-bark-ant",[["身","アリ肉","肉類",4,0.5,3],["卵","樹皮アリの卵","特殊類",4,0.2,0]],["女王アリのゼリー","ゼリー類",5,0.2,7]],
+ ["t06","苔むし大ガメ",2,185,24,180,"m26-moss-turtle",[["身","カメ肉","肉類",4,1.2,3],["甲羅","苔甲羅","硬質類",4,0.9,0]],["千年苔","茸・植物類",5,0.2,3]],
+ ["t07","樹液吸いモス",2,150,29,165,"m27-sap-moth",[["身","モス肉","肉類",4,0.6,3],["羽","樹液羽","特殊類",3,0.1,0]],["甘露樹液","特殊類",5,0.2,0]],
+ ["t08","樹洞フクロウ",2,160,28,185,"m28-hollow-owl",[["胸肉","フクロウ肉","肉類",4,0.7,3],["羽","樹洞羽","硬質類",3,0.1,0]],["賢者の瞳石","鉱物類",5,0.2,0]],
+ ["t09","年輪ゴーレム",3,220,27,215,"m29-ring-golem",[["腕","年輪木","硬質類",4,1.0,0],["核","年輪核","特殊類",4,0.4,0]],["千年の年輪","特殊類",5,0.3,0]],
+ ["t10","樹液ゼリー",3,185,28,200,"m30-sap-jelly",[["核","樹液ゼリー核","ゼリー類",4,0.3,7],["膜","琥珀膜","ゼリー類",4,0.2,7]],["凝縮樹液","特殊類",5,0.2,0]],
+ ["t11","幹穿ちキツツキ",3,190,31,210,"m31-trunk-woodpecker",[["胸肉","キツツキ肉","肉類",4,0.8,3],["嘴","穿ち嘴","硬質類",4,0.2,0]],["真紅の冠羽","特殊類",5,0.1,0]],
+ ["t12","木霊コダマ",3,195,30,225,"m32-kodama",[["実","木霊の実","茸・植物類",5,0.3,3],["葉","木霊の葉","茸・植物類",4,0.1,3]],["大樹の雫","特殊類",5,0.1,0]],
+ ["t13","枝渡りザル",4,225,33,250,"m33-branch-monkey",[["身","ザル肉","肉類",4,1.0,3],["尾","枝尾","特殊類",4,0.3,0]],["貯蔵庫の木の実","茸・植物類",5,0.3,3]],
+ ["t14","枝走り大リス",4,215,32,240,"m34-great-squirrel",[["身","大リス肉","肉類",4,0.7,3],["尾","大房尾","特殊類",4,0.2,0]],["黄金の毛皮","特殊類",5,0.2,0]],
+ ["t15","巣作り大ワシ",4,240,35,265,"m35-nesting-eagle",[["胸肉","ワシ肉","肉類",5,1.1,3],["羽","大翼羽","硬質類",4,0.2,0]],["風切りの心臓","肉類",5,0.3,3]],
+ ["t16","樹冠カマキリ",4,230,36,255,"m36-canopy-mantis",[["鎌","カマキリ鎌","硬質類",4,0.3,0],["身","カマキリ肉","肉類",4,0.6,3]],["翡翠の複眼","鉱物類",5,0.2,0]],
+ ["t17","樹冠の番鳥",5,270,37,300,"m37-guard-bird",[["胸肉","番鳥の上肉","肉類",5,1.3,3],["嘴","番鳥の嘴","硬質類",4,0.3,0]],["双色の心臓","肉類",5,0.5,3]],
+ ["t18","樹冠の大蛇",5,300,39,340,"m38-canopy-serpent",[["身","大蛇肉","肉類",5,1.6,3],["皮","樹冠鱗","硬質類",4,0.7,0]],["蛇の宝玉","特殊類",5,0.3,0]],
+ ["t19","年輪の古竜",5,340,41,380,"m39-ring-elder-dragon",[["背肉","古竜肉","肉類",5,1.8,3],["角","年輪角","硬質類",5,1.0,0]],["古竜の逆鱗","硬質類",5,0.4,0]],
+ ["t20","樹冠の大獣",5,420,45,500,"m40-canopy-great-beast",[["極上肉","樹冠獣の極上肉","肉類",5,2.2,3],["心材","大樹の心材","特殊類",5,0.8,0],["大角","樹冠の大角","硬質類",5,1.2,0]],["輝く樹心","特殊類",5,0.3,0]]
+];
+for (const m of MONSTERS2) {
+  for (const p of m[7]) defMat(p[1], p[2], p[3], p[4], p[5]);
+  defMat(m[8][0], m[8][1], m[8][2], m[8][3], m[8][4]);
+}
+defMat("大樹の実","茸・植物類",2,0.3,3); defMat("樹液","特殊類",2,0.3,0); defMat("年輪茸","茸・植物類",4,0.2,3);
+const MON2 = {}; for (const m of MONSTERS2) MON2[m[0]] = { id:m[0], name:m[1], layer:m[2], hp:m[3], atk:m[4], xp:m[5], img:m[6],
+  parts: m[7].map(p => ({ part:p[0], mat:p[1] })), rare: m[8][0] };
+const MON_ALL = Object.assign({}, MON, MON2);
+function curMons() { return Object.values(G && G.dungeon === 2 ? MON2 : MON); }
+function floorBoss(dun, floor) {
+  const pool = Object.values(dun === 2 ? MON2 : MON).filter(m => m.layer === floor);
+  return pool.reduce((a, b) => (b.xp > a.xp ? b : a), pool[0]);
+}
+const SWORD_NAMES = { 1: "暁光の聖剣", 2: "樹冠の聖剣" };
+const LAYER_NAMES2 = ["", "根の迷宮", "樹洞の層", "年輪の回廊", "枝の街道", "樹冠の食卓"];
+function layerNames() { return G && G.dungeon === 2 ? LAYER_NAMES2 : LAYER_NAMES; }
+function part2Unlocked() { return RECIPES.filter(r => r.star).every(r => G.cookedRecipes.includes(r.id)); }
 // レシピ: [名前, 場所(camp/base), [食材...], 難易度, HP, MP, 空腹, バフ, ★, 画像]
 const RECIPES = [
  ["ゼリーの冷やし鉢","camp",["ゼリー膜"],1,20,0,10,null,false,"d01-chilled-jelly"],
@@ -238,6 +284,56 @@ const RECIPES = [
  ["畑野菜の煮物","base",["畑の野菜","水"],1,45,0,50,null,false,"d34-simmered-garden-vegetables"],
  ["光る茸とクラゲの和え物","base",["光る茸","クラゲ傘"],4,45,60,20,null,false,"d35-glowing-mushroom-jellyfish"]
 ].map((r, i) => ({ id:"r"+(i+1), name:r[0], place:r[1], needs:r[2], diff:r[3], hp:r[4], mp:r[5], hunger:r[6], buff:r[7], star:r[8], img:r[9] }));
+/* 第二部のレシピ45品（データ定義 v0.9） */
+const RECIPES2 = [
+ ["グリ肉の直火焼き","camp",["グリ肉"],4,80,0,30,null,false,"d46-guri-grill"],
+ ["菌糸塊のホイル焼き","camp",["菌糸塊"],3,45,0,20,null,false,"d47-mycelium-foil"],
+ ["ツタヘビ肉の炭火焼き","camp",["ツタヘビ肉"],4,80,0,30,null,false,"d48-vine-snake-charcoal"],
+ ["大モール肉の串焼き","camp",["大モール肉"],4,80,0,30,null,false,"d49-great-mole-skewers"],
+ ["アリ肉の香草焼き","camp",["アリ肉"],4,45,0,20,null,false,"d50-ant-herb"],
+ ["カメ肉の苔蒸し","camp",["カメ肉"],4,80,0,30,null,false,"d51-turtle-moss-steam"],
+ ["モス肉の樹液焼き","camp",["モス肉"],4,45,0,20,null,false,"d52-moth-sap"],
+ ["フクロウ肉の直火焼き","camp",["フクロウ肉"],4,80,0,30,null,false,"d53-owl-open-fire"],
+ ["年輪核の蒸し物","camp",["年輪核"],4,45,35,20,null,false,"d54-ring-core-steam"],
+ ["樹液ゼリーの琥珀寄せ","camp",["樹液ゼリー核"],4,45,35,20,null,false,"d55-amber-sap-jelly-camp"],
+ ["キツツキ肉の炭火焼き","camp",["キツツキ肉"],4,80,0,30,null,false,"d56-woodpecker-charcoal"],
+ ["木霊の実の丸焼き","camp",["木霊の実"],5,80,35,30,null,false,"d57-kodama-fruit-roast"],
+ ["ザル肉の枝焼き","camp",["ザル肉"],4,80,0,30,null,false,"d58-monkey-branch"],
+ ["大リス肉の香ばし焼き","camp",["大リス肉"],4,80,0,30,null,false,"d59-squirrel-fragrant"],
+ ["ワシ肉の翼焼き","camp",["ワシ肉"],5,80,0,30,null,false,"d60-eagle-wing"],
+ ["カマキリ肉の直火焼き","camp",["カマキリ肉"],4,80,0,30,null,false,"d61-mantis-open-fire"],
+ ["番鳥上肉の炙り","camp",["番鳥の上肉"],5,80,0,30,null,false,"d62-guard-bird-seared"],
+ ["大蛇肉の厚切り焼き","camp",["大蛇肉"],5,80,0,30,null,false,"d63-serpent-thick-cut"],
+ ["古竜肉の炭火焼き","camp",["古竜肉"],5,80,0,30,null,false,"d64-elder-dragon-charcoal"],
+ ["極上肉の樹冠ステーキ","camp",["樹冠獣の極上肉"],5,80,0,100,null,false,"d65-canopy-steak"],
+ ["樹液のホットドリンク","camp",["樹液"],2,20,15,10,null,false,"d66-hot-sap-drink"],
+ ["大樹の実のサラダ","camp",["大樹の実"],2,20,0,20,null,false,"d67-tree-fruit-salad"],
+ ["年輪茸の直火焼き","camp",["年輪茸"],4,45,35,20,null,false,"d68-ring-mushroom-grill"],
+ ["黄金脂のポトフ","base",["黄金グリ脂","グリ肉","水"],5,80,0,30,"防御",true,"d69-golden-fat-pot-au-feu"],
+ ["菌糸核の包み蒸し","base",["菌糸核","菌糸塊"],4,80,35,30,null,false,"d70-mycelium-core-steamed"],
+ ["ツタヘビ肉の蔦包み","base",["ツタヘビ肉","根縛り皮"],4,80,0,30,"隠密",false,"d71-vine-wrapped-snake"],
+ ["大モール肉のロースト","base",["大モール肉"],4,80,0,30,"攻撃",false,"d72-great-mole-roast"],
+ ["甘露の雫ゼリー","base",["女王アリのゼリー","甘露樹液"],5,45,80,20,null,true,"d73-sweet-dew-jelly"],
+ ["アリ卵の茶碗蒸し","base",["樹皮アリの卵"],4,45,35,20,null,false,"d74-ant-egg-custard"],
+ ["カメ肉と苔甲羅の煮込み","base",["カメ肉","水"],4,80,0,30,"防御",false,"d75-turtle-shell-stew"],
+ ["フクロウ肉の賢者仕立て","base",["フクロウ肉","賢者の瞳石"],5,80,0,30,"命中",false,"d76-owl-sage"],
+ ["木霊の実の年輪仕立て","base",["木霊の実","大樹の雫"],5,80,80,30,null,true,"d77-kodama-ring-arrange"],
+ ["年輪ゴーレムの核蒸し","base",["年輪核","年輪木"],4,80,0,30,null,false,"d78-ring-golem-core"],
+ ["樹液ゼリーの琥珀ゼリー","base",["樹液ゼリー核","凝縮樹液"],5,45,80,20,null,false,"d79-amber-sap-jelly"],
+ ["キツツキ肉の冠羽添え","base",["キツツキ肉","真紅の冠羽"],5,80,0,30,"攻撃",false,"d80-woodpecker-crest"],
+ ["風切りの心臓グリル","base",["風切りの心臓"],5,80,0,30,"攻撃",true,"d81-wind-cutter-heart"],
+ ["ザル肉と木の実の煮込み","base",["ザル肉","貯蔵庫の木の実"],5,80,0,30,null,false,"d82-monkey-nut-stew"],
+ ["大リス肉の房尾包み","base",["大リス肉"],4,80,0,30,null,false,"d83-squirrel-tail-wrap"],
+ ["カマキリ肉の翡翠仕立て","base",["カマキリ肉","翡翠の複眼"],5,80,0,30,"命中",false,"d84-mantis-jade"],
+ ["大樹の樹心グリル","base",["大樹の心材","輝く樹心"],5,999,0,50,"攻撃",true,"d85-tree-heart-grill"],
+ ["番鳥上肉のロースト","base",["番鳥の上肉"],5,80,0,30,"攻撃",false,"d86-guard-bird-roast"],
+ ["大蛇肉の宝玉鍋","base",["大蛇肉","蛇の宝玉","水"],5,80,0,30,null,false,"d87-serpent-jewel-pot"],
+ ["古竜肉と年輪角の煮込み","base",["古竜肉","水"],5,80,0,30,"防御",false,"d88-elder-dragon-horn-stew"],
+ ["大樹の実と樹液の煮物","base",["大樹の実","樹液","水"],2,45,0,50,null,false,"d89-tree-fruit-simmer"],
+ ["年輪茸の樹液和え","base",["年輪茸","樹液"],4,45,80,20,null,false,"d90-ring-mushroom-sap"]
+].map((r, i) => ({ id:"u"+(i+1), name:r[0], place:r[1], needs:r[2], diff:r[3], hp:r[4], mp:r[5], hunger:r[6], buff:r[7], star:r[8], img:r[9] }));
+const RECIPES_ALL = RECIPES.concat(RECIPES2);
+function recipeById(id) { return RECIPES_ALL.find(r => r.id === id); }
 /* 呪文: [名前, 属性, Lv, 型] 型: 単=攻撃単体 全=攻撃全体 回単/回全=回復 状=状態 補=補助 移=移動・探索 召=召喚 */
 const SPELLS = [
  ["火球","火",1,"単"],["火花","火",1,"単"],["点火","火",1,"移"],["火槍","火",2,"単"],["火壁","火",2,"補"],
@@ -300,7 +396,8 @@ function baseDef(m) { return 4 + m.advLv * 2; }
 function newGame() {
   G = { day:1, gold:0, party:[],
     inv:[], warehouse:[], knownRecipes:[], cookedRecipes:[], hints:{}, deepest:1,
-    kills:{}, steps:0, crystalDay:0, fullCourseDone:false, over:false, visited:{}, mapsFound:{} };
+    kills:{}, steps:0, crystalDay:0, fullCourseDone:false, fullCourse2Done:false, over:false, visited:{}, mapsFound:{},
+    dungeon:1, deepest2:0, swords:[], secretScrolls:0, bossDown:{} };
   saveGame();
 }
 /* キャラエディット: 保有パラメータは基準20、ガチャで ±20%（16〜24） */
@@ -367,7 +464,10 @@ function finishDraft() {
   else { const cb = CREATE.onDone; CREATE = null; cb(); }
 }
 function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch(e) {} }
-function loadGame() { try { const s = localStorage.getItem(SAVE_KEY); if (s) { G = JSON.parse(s); if (!G.visited) G.visited = {}; if (!G.mapsFound) G.mapsFound = {}; return true; } } catch(e) {} return false; }
+function loadGame() { try { const s = localStorage.getItem(SAVE_KEY); if (s) { G = JSON.parse(s); if (!G.visited) G.visited = {}; if (!G.mapsFound) G.mapsFound = {};
+  if (!G.dungeon) G.dungeon = 1; if (!G.swords) G.swords = []; if (G.secretScrolls === undefined) G.secretScrolls = 0;
+  if (!G.bossDown) G.bossDown = {}; if (!G.deepest2) G.deepest2 = 0; if (G.fullCourse2Done === undefined) G.fullCourse2Done = false;
+  return true; } } catch(e) {} return false; }
 
 /* ================= ユーティリティ ================= */
 const $ = id => document.getElementById(id);
@@ -408,7 +508,7 @@ function findItemIdx(name, preferFrozen) {
 /* 閃き: 新素材入手時にレシピを思いつく */
 function checkSpark(matName) {
   const cookLv = bestSkill("調理");
-  for (const r of RECIPES) {
+  for (const r of RECIPES_ALL) {
     if (G.knownRecipes.includes(r.id)) continue;
     if (!r.needs.includes(matName)) continue;
     if (cookLv >= r.diff * 2 && r.needs.every(n => n === "水" || countItem(n) > 0 || n === matName)) {
@@ -502,7 +602,7 @@ function memberCard(m) {
 }
 function renderBase() {
   showScreen("screen-base");
-  $("base-status").textContent = G.day + "日目　所持金 " + G.gold + "G　所持素材 " + G.inv.length + "個（" + invWeight().toFixed(1) + "kg / " + carryCap() + "kg）　到達：第" + G.deepest + "層　フルコース " + G.cookedRecipes.filter(id => RECIPES.find(r => r.id === id && r.star)).length + "/5";
+  $("base-status").textContent = G.day + "日目　所持金 " + G.gold + "G　所持素材 " + G.inv.length + "個（" + invWeight().toFixed(1) + "kg / " + carryCap() + "kg）　到達：第" + G.deepest + "層" + (G.deepest2 ? "・大樹 第" + G.deepest2 + "層" : "") + "　フルコース " + G.cookedRecipes.filter(id => RECIPES.find(r => r.id === id && r.star)).length + "/5" + (part2Unlocked() ? "・大樹 " + G.cookedRecipes.filter(id => RECIPES2.find(r => r.id === id && r.star)).length + "/5" : "");
   const box = $("base-members"); box.innerHTML = "";
   for (const m of G.party) box.appendChild(memberCard(m));
 }
@@ -522,7 +622,7 @@ function openCook(place) {
   const atBase = place === "base";
   openList(atBase ? "拠点調理" : "キャンプ調理", "作る料理を選んでください" + (atBase ? "（拠点：水は自由に使える／成功率+20%）" : ""), body => {
     let any = false;
-    for (const r of RECIPES) {
+    for (const r of RECIPES_ALL) {
       if (!G.knownRecipes.includes(r.id)) continue;
       if (r.place === "base" && !atBase) continue;
       const canMake = r.needs.every(n => (atBase && n === "水") || countItem(n) > 0);
@@ -584,12 +684,15 @@ function doCook(cook, r, place) {
   if (success && firstTime) G.cookedRecipes.push(r.id);
   if (success && !firstTime && !G.cookedRecipes.includes(r.id)) G.cookedRecipes.push(r.id);
   saveGame();
-  const stars = RECIPES.filter(x => x.star && G.cookedRecipes.includes(x.id)).length;
+  const isPart2 = r.id.charAt(0) === "u";
+  const stars = (isPart2 ? RECIPES2 : RECIPES).filter(x => x.star && G.cookedRecipes.includes(x.id)).length;
   let text = r.name + " が完成した！\n" + resultText + "\nパーティ全員：HP +" + (hp >= 999 ? "全回復" : hp) + (mp ? "／MP +" + mp : "") + "／空腹 +" + hunger + buffText;
-  if (r.star && success) text += "\n\n★伝説のフルコース " + stars + "/5";
+  if (r.star && success) text += "\n\n★" + (isPart2 ? "大樹のフルコース " : "伝説のフルコース ") + stars + "/5";
   modal("🍽 " + r.name, text, "assets/dishes/" + r.img + ".jpg", [{ label: "食べる", primary:true, fn: () => {
-    if (r.star && stars >= 5 && !G.fullCourseDone) { G.fullCourseDone = true; saveGame();
-      modal("🎉 伝説のフルコース完成！", "前菜・汁物・焼物・口直し・主菜——5品が揃い、伝説のフルコースが完成した！\n\n最下層の奥では、BotDの世界に伝わる伝説のアイテムが手に入るかもしれない……という噂もある。\n\n（このまま自由に冒険を続けられます）", "assets/dishes/d30-grilled-champions-heart.jpg", [{ label:"冒険を続ける", primary:true, fn:() => afterCook(place) }]);
+    if (r.star && !isPart2 && stars >= 5 && !G.fullCourseDone) { G.fullCourseDone = true; saveGame();
+      modal("🎉 伝説のフルコース完成！", "前菜・汁物・焼物・口直し・主菜——5品が揃い、伝説のフルコースが完成した！\n\n冒険者ギルドに新しい依頼が貼られたようだ。「大樹の内部」の調査依頼——第二部の始まりだ。\n\n最下層の奥では、BotDの世界に伝わる伝説のアイテムが手に入るかもしれない……という噂もある。", "assets/dishes/d30-grilled-champions-heart.jpg", [{ label:"冒険を続ける", primary:true, fn:() => afterCook(place) }]);
+    } else if (r.star && isPart2 && stars >= 5 && !G.fullCourse2Done) { G.fullCourse2Done = true; saveGame();
+      modal("🎉 大樹のフルコース完成！", "根の恵みから樹冠の宴まで——大樹の5品が揃い、第二部のフルコースが完成した！\n\n（このまま自由に冒険を続けられます。天空の遺跡は第三部で）", "assets/dishes/d85-tree-heart-grill.jpg", [{ label:"冒険を続ける", primary:true, fn:() => afterCook(place) }]);
     } else afterCook(place);
   } }]);
 }
@@ -613,8 +716,9 @@ function openPreserve() {
 /* レシピ図鑑 */
 function openCookbook(ret) {
   const stars = RECIPES.filter(x => x.star && G.cookedRecipes.includes(x.id)).length;
-  openList("レシピ図鑑", "伝説のフルコース " + stars + "/5　思いついたレシピ " + G.knownRecipes.length + "/45　作った料理 " + G.cookedRecipes.length + "/45", body => {
-    for (const r of RECIPES) {
+  const stars2 = RECIPES2.filter(x => x.star && G.cookedRecipes.includes(x.id)).length;
+  openList("レシピ図鑑", "伝説のフルコース " + stars + "/5・大樹 " + stars2 + "/5　思いついたレシピ " + G.knownRecipes.length + "/" + RECIPES_ALL.length + "　作った料理 " + G.cookedRecipes.length + "/" + RECIPES_ALL.length, body => {
+    for (const r of RECIPES_ALL) {
       const known = G.knownRecipes.includes(r.id), cooked = G.cookedRecipes.includes(r.id);
       const div = document.createElement("div"); div.className = "member-card";
       if (known) {
@@ -700,6 +804,11 @@ function openTitle() {
 const NPC_NAMES = ["ゴンザ","ミラ","タロウ","セシル","ハンス","リオ","カナタ","ベル","オットー","ユキ"];
 function openGuild() {
   openList("冒険者ギルド", "パーティ " + G.party.length + "/10人　所持金 " + G.gold + "G", body => {
+    if (part2Unlocked()) {
+      const p = document.createElement("p"); p.className = "status-line";
+      p.textContent = "📜 依頼：「大樹の内部」の調査——解放済み（出発時にダンジョンを選べます）";
+      body.appendChild(p);
+    }
     listBtn(body, "新しいメンバーを作る（キャラエディット）", () => {
       startCreateFlow(1, () => { saveGame(); openGuild(); });
     }, { disabled: G.party.length >= 10, primary: true });
@@ -762,6 +871,17 @@ function openStatus(ret) {
         "<div class='status-line'>スキル：" + sk + "</div><div class='status-line'>魔法：" + mg + "</div><div class='status-line'>呪文：" + sp + "</div>";
       body.appendChild(div);
     }
+    const hS = document.createElement("h3"); hS.textContent = "聖剣・秘伝のスクロール"; body.appendChild(hS);
+    const ps = document.createElement("p"); ps.className = "status-line";
+    ps.textContent = "聖剣：" + (G.swords && G.swords.length ? G.swords.join("／") + "（全員の基礎攻撃 +" + (G.swords.length * 5) + "）" : "未所持（各ダンジョン最奥の祭壇）") + "　秘伝のスクロール：" + (G.secretScrolls || 0) + "枚";
+    body.appendChild(ps);
+    if (G.secretScrolls > 0) {
+      listBtn(body, "秘伝のスクロールを使う（Lv4/5の呪文を1つ習得）", () => {
+        openList("誰が読む？", "秘伝のスクロール（残り " + G.secretScrolls + " 枚）", b2 => {
+          for (const m of G.party) listBtn(b2, m.name, () => useSecretScroll(m, ret));
+        }, ret || "screen-base");
+      });
+    }
     const h = document.createElement("h3"); h.textContent = "所持素材"; body.appendChild(h);
     if (!G.inv.length) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "（なし）"; body.appendChild(p); }
     for (const it of G.inv) {
@@ -770,6 +890,23 @@ function openStatus(ret) {
       body.appendChild(p);
     }
   }, ret || "screen-base");
+}
+
+/* 秘伝のスクロール: 未習得の Lv4（揃ったら Lv5）呪文からランダムで1つ習得（仕様 v0.54） */
+function useSecretScroll(m, ret) {
+  const pool4 = SPELLS.filter(s => s.lv === 4 && m.magic[s.attr] && !m.spells.includes(s.name));
+  const pool = pool4.length ? pool4 : SPELLS.filter(s => s.lv === 5 && m.magic[s.attr] && !m.spells.includes(s.name));
+  if (!pool.length) {
+    modal("秘伝のスクロール", m.name + " が今覚えられる Lv4・Lv5 の呪文はありません（属性を始めたメンバーが対象です）。スクロールは消費されませんでした。", null,
+      [{ label:"戻る", primary:true, fn:() => openStatus(ret) }]);
+    return;
+  }
+  const s = pick(pool);
+  m.spells.push(s.name);
+  G.secretScrolls--;
+  saveGame();
+  modal("秘伝のスクロール", m.name + " は秘伝の呪文「" + s.name + "」（" + s.attr + " Lv" + s.lv + "）を覚えた！", null,
+    [{ label:"戻る", primary:true, fn:() => openStatus(ret) }]);
 }
 
 /* ================= ダンジョン ================= */
@@ -781,7 +918,7 @@ function srand(seed) { rngState = seed >>> 0 || 1; }
 function srnd() { rngState = (rngState * 1103515245 + 12345) & 0x7fffffff; return rngState / 0x7fffffff; }
 function genMap(layer) {
   const w = LAYER_SIZES[layer], h = w;
-  srand(layer * 7919 + 12345);
+  srand(((G && G.dungeon) || 1) * 1000003 + layer * 7919 + 12345);
   const map = Array.from({ length: h }, () => Array(w).fill(1));
   // 部屋と通路を掘る（固定シード＝固定マップ）
   let x = 1, y = 1; map[y][x] = 0;
@@ -825,11 +962,17 @@ const LAYER_EVENTS = { 1:{ key:"tree", name:"花と大樹の広場", img:"s13-fl
   3:{ key:"lavafalls", name:"溶岩の滝", img:"s15-lava-falls" },
   4:{ key:"glowshroom", name:"発光キノコの群生地", img:"s16-glowing-mushroom-grove" },
   5:{ key:"dining", name:"大喰らいの食卓跡", img:"s18-great-dining-ruins" } };
+const LAYER_EVENTS2 = { 1:{ key:"rootshall", name:"根の広間", img:"s19-roots-hall" },
+  2:{ key:"hollowshrine", name:"樹洞の祠", img:"s20-hollow-shrine" },
+  3:{ key:"ringhall", name:"年輪の大広間", img:"s21-ring-grand-hall" },
+  4:{ key:"lookout", name:"枝の見晴らし台", img:"s22-branch-lookout" },
+  5:{ key:"summit", name:"樹冠の頂", img:"s23-canopy-summit" } };
+function vKey() { return (G.dungeon || 1) + ":" + (DUN ? DUN.layer : 1); }
 function enterLayer(layer, fromAbove) {
   const g = genMap(layer);
   const events = {}; const used = new Set(); const camps = new Set();
   const spots = g.floors.filter(f => !(f[0] === g.start[0] && f[1] === g.start[1]) && !(f[0] === g.goal[0] && f[1] === g.goal[1]));
-  srand(layer * 331 + 77);
+  srand((G.dungeon || 1) * 1009 + layer * 331 + 77);
   const shuffled = spots.slice();
   for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(srnd() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
   let idx = 0;
@@ -837,16 +980,17 @@ function enterLayer(layer, fromAbove) {
   for (let i = evPool.length - 1; i > 0; i--) { const j = Math.floor(srnd() * (i + 1)); [evPool[i], evPool[j]] = [evPool[j], evPool[i]]; }
   const nEv = 4;
   for (let k = 0; k < nEv && idx < shuffled.length; k++, idx++) events[shuffled[idx][0] + "," + shuffled[idx][1]] = evPool[k];
-  if (LAYER_EVENTS[layer] && idx < shuffled.length) { events[shuffled[idx][0] + "," + shuffled[idx][1]] = LAYER_EVENTS[layer]; idx++; }
-  if (layer === 4 && idx < shuffled.length) { events[shuffled[idx][0] + "," + shuffled[idx][1]] = { key:"jellylake", name:"光クラゲの地下湖", img:"s17-jellyfish-lake" }; idx++; }
+  const layerEv = (G.dungeon === 2 ? LAYER_EVENTS2 : LAYER_EVENTS)[layer];
+  if (layerEv && idx < shuffled.length) { events[shuffled[idx][0] + "," + shuffled[idx][1]] = layerEv; idx++; }
+  if (G.dungeon !== 2 && layer === 4 && idx < shuffled.length) { events[shuffled[idx][0] + "," + shuffled[idx][1]] = { key:"jellylake", name:"光クラゲの地下湖", img:"s17-jellyfish-lake" }; idx++; }
   for (let k = 0; k < 2 && idx < shuffled.length; k++, idx++) camps.add(shuffled[idx][0] + "," + shuffled[idx][1]);
   let mapPos = null;
-  if (!G.mapsFound[layer] && idx < shuffled.length) { mapPos = shuffled[idx]; idx++; }
+  if (!G.mapsFound[(G.dungeon || 1) + ":" + layer] && idx < shuffled.length) { mapPos = shuffled[idx]; idx++; }
   const pos = fromAbove ? g.start : g.goal;
-  DUN = { layer, map: g.map, w: g.w, h: g.h, x: pos[0], y: pos[1], dir: 0, start: g.start, goal: g.goal, events, used, camps, mapPos };
-  G.deepest = Math.max(G.deepest, layer);
+  DUN = { layer, map: g.map, w: g.w, h: g.h, x: pos[0], y: pos[1], dir: 0, start: g.start, goal: g.goal, events, used, camps, mapPos, swordHint: false };
+  if (G.dungeon === 2) G.deepest2 = Math.max(G.deepest2, layer); else G.deepest = Math.max(G.deepest, layer);
   showScreen("screen-dungeon");
-  logLine("dungeon-log", "第" + layer + "層「" + LAYER_NAMES[layer] + "」に入った。", "");
+  logLine("dungeon-log", (G.dungeon === 2 ? "大樹の内部 " : "") + "第" + layer + "層「" + layerNames()[layer] + "」に入った。", "");
   renderDungeon();
 }
 function cellAt(x, y) { if (!DUN || x < 0 || y < 0 || x >= DUN.w || y >= DUN.h) return 1; return DUN.map[y][x]; }
@@ -854,11 +998,11 @@ const DIRS = [[0,-1],[1,0],[0,1],[-1,0]]; // 北東南西
 const DIR_NAMES = ["北","東","南","西"];
 function renderDungeon() {
   if (!DUN) return;
-  if (!G.visited[DUN.layer]) G.visited[DUN.layer] = {};
-  G.visited[DUN.layer][DUN.x + "," + DUN.y] = 1;
+  if (!G.visited[vKey()]) G.visited[vKey()] = {};
+  G.visited[vKey()][DUN.x + "," + DUN.y] = 1;
   drawView();
   drawMinimap();
-  $("hud-layer").textContent = "第" + DUN.layer + "層 " + LAYER_NAMES[DUN.layer];
+  $("hud-layer").textContent = (G.dungeon === 2 ? "大樹 " : "") + "第" + DUN.layer + "層 " + layerNames()[DUN.layer];
   $("hud-pos").textContent = "(" + DUN.x + "," + DUN.y + ") " + DIR_NAMES[DUN.dir] + "向き";
   $("hud-day").textContent = G.day + "日目　" + G.gold + "G";
   const st = aliveMembers().map(m => m.name + " HP" + m.hp + "/空腹" + m.hunger).join("　");
@@ -866,7 +1010,7 @@ function renderDungeon() {
   const key = DUN.x + "," + DUN.y;
   $("btn-camp-cook").style.display = DUN.camps.has(key) || (DUN.events[key] && DUN.events[key].key === "camp") ? "block" : "none";
   $("btn-get-water").style.display = (DUN.events[key] && DUN.events[key].water) ? "block" : "none";
-  const onStairs = (DUN.x === DUN.start[0] && DUN.y === DUN.start[1]) || (DUN.x === DUN.goal[0] && DUN.y === DUN.goal[1]);
+  const onStairs = (DUN.x === DUN.start[0] && DUN.y === DUN.start[1]) || ((DUN.x === DUN.goal[0] && DUN.y === DUN.goal[1]) && DUN.layer < 5);
   $("btn-use-stairs").style.display = onStairs ? "block" : "none";
 }
 // 薄い特性背景（2026-12-01 ユーザー決定）： 黒基調のまま、層の特性を10%程度の明度で敷く
@@ -878,8 +1022,38 @@ const FLOOR_BG = {
   5: { top: [30, 10, 15], bottom: [9, 3, 5], kind: "rings", accent: "rgba(255,110,110,0.11)" }
 };
 function srand(seed) { let s = seed * 7919 + 13; return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }; }
+const FLOOR_BG2 = {
+  1: { top: [26, 20, 10], bottom: [8, 6, 3], kind: "vine", accent: "rgba(200,170,110,0.12)" },
+  2: { top: [24, 17, 10], bottom: [7, 5, 3], kind: "rings", accent: "rgba(210,160,100,0.10)" },
+  3: { top: [30, 21, 10], bottom: [9, 6, 3], kind: "rings", accent: "rgba(255,190,110,0.13)" },
+  4: { top: [14, 28, 16], bottom: [4, 9, 5], kind: "spores", accent: "rgba(170,255,170,0.13)" },
+  5: { top: [32, 26, 12], bottom: [10, 8, 4], kind: "waves", accent: "rgba(255,220,140,0.12)" }
+};
+/* 背景画（写実画、仕様書 v0.57）： 読み込めていれば薄く敷き、無ければ手続き描画にフォールバック */
+const BG_IMGS = {};
+function bgImageFor(part, floor) {
+  if (typeof Image === "undefined") return null;
+  const key = "p" + part + "f" + floor;
+  if (!(key in BG_IMGS)) {
+    const img = new Image();
+    img.src = "assets/backgrounds/bg-" + key + ".jpg";
+    BG_IMGS[key] = img;
+  }
+  const img = BG_IMGS[key];
+  return (img && img.complete && img.naturalWidth > 0) ? img : null;
+}
 function drawViewBG(ctx, W, H, floor) {
-  const bg = FLOOR_BG[floor] || FLOOR_BG[1];
+  const bgImg = bgImageFor((G && G.dungeon === 2) ? 2 : 1, floor);
+  if (bgImg && ctx.drawImage) {
+    const sc = Math.max(W / bgImg.naturalWidth, H / bgImg.naturalHeight);
+    const dw = bgImg.naturalWidth * sc, dh = bgImg.naturalHeight * sc;
+    ctx.drawImage(bgImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    ctx.fillStyle = "rgba(0,0,0,0.85)";
+    ctx.fillRect(0, 0, W, H);
+    return;
+  }
+  const table = (G && G.dungeon === 2) ? FLOOR_BG2 : FLOOR_BG;
+  const bg = table[floor] || table[1];
   const B = 18;
   for (let i = 0; i < B; i++) {
     const t = i / (B - 1);
@@ -888,7 +1062,7 @@ function drawViewBG(ctx, W, H, floor) {
     ctx.fillRect(0, Math.floor(H * i / B), W, Math.ceil(H / B) + 1);
   }
   ctx.strokeStyle = bg.accent; ctx.fillStyle = bg.accent; ctx.lineWidth = 2;
-  const rnd = srand(floor);
+  const rnd = srand(floor + (G && G.dungeon === 2 ? 100 : 0));
   if (bg.kind === "vine") {
     for (let k = 0; k < 5; k++) {
       const x0 = W * (0.08 + 0.21 * k); ctx.beginPath(); ctx.moveTo(x0, 0);
@@ -917,7 +1091,7 @@ function drawViewBG(ctx, W, H, floor) {
 function drawView() {
   const cv = $("view"); const ctx = cv.getContext("2d");
   const W = cv.width, H = cv.height;
-  drawViewBG(ctx, W, H, G.floor);
+  drawViewBG(ctx, W, H, DUN.layer);
   const px = DUN.x + 0.5, py = DUN.y + 0.5;
   const ang = DUN.dir * Math.PI / 2 - Math.PI / 2; // 北=-90°
   const dx = Math.cos(ang), dy = Math.sin(ang);
@@ -960,6 +1134,7 @@ function drawView() {
   }
   marker(DUN.start[0], DUN.start[1], "▲上", "#9fe870");
   if (DUN.layer < 5) marker(DUN.goal[0], DUN.goal[1], "▼下", "#ffd968");
+  else marker(DUN.goal[0], DUN.goal[1], "剣", "#ffd968");
   for (const k of Object.keys(DUN.events)) { const [ex, ey] = k.split(",").map(Number); marker(ex, ey, "✦", "#7ec8ff"); }
   for (const k of DUN.camps) { const [ex, ey] = k.split(",").map(Number); marker(ex, ey, "△", "#ffb37e"); }
   if (DUN.mapPos) marker(DUN.mapPos[0], DUN.mapPos[1], "図", "#7ec8ff");
@@ -970,8 +1145,8 @@ function drawMinimap() {
   const ctx = cv.getContext("2d");
   const S = 120, cell = S / DUN.w;
   ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(0, 0, S, S);
-  const vis = G.visited[DUN.layer] || {};
-  const full = !!G.mapsFound[DUN.layer];
+  const vis = G.visited[vKey()] || {};
+  const full = !!G.mapsFound[vKey()];
   for (let yy = 0; yy < DUN.h; yy++) for (let xx = 0; xx < DUN.w; xx++) {
     if (DUN.map[yy][xx] !== 0) continue;
     const seen = vis[xx + "," + yy];
@@ -991,9 +1166,9 @@ function drawMinimap() {
   ctx.beginPath(); ctx.moveTo(cxp, cyp); ctx.lineTo(cxp + d[0] * cell * 0.9, cyp + d[1] * cell * 0.9); ctx.stroke();
 }
 function checkMapPickup() {
-  if (!DUN || !DUN.mapPos || G.mapsFound[DUN.layer]) return false;
+  if (!DUN || !DUN.mapPos || G.mapsFound[vKey()]) return false;
   if (DUN.x !== DUN.mapPos[0] || DUN.y !== DUN.mapPos[1]) return false;
-  G.mapsFound[DUN.layer] = true; DUN.mapPos = null; saveGame();
+  G.mapsFound[vKey()] = true; DUN.mapPos = null; saveGame();
   modal("地図を手に入れた", "第" + DUN.layer + "層の地図だ。この層の全体がミニマップに薄く表示されるようになった。", null,
     [{ label:"探索に戻る", primary:true, fn:() => { showScreen("screen-dungeon"); renderDungeon(); } }]);
   return true;
@@ -1020,6 +1195,21 @@ function onStep() {
   const ev = DUN.events[key];
   renderDungeon();
   if (checkMapPickup()) return;
+  if (DUN.layer === 5 && DUN.x === DUN.goal[0] && DUN.y === DUN.goal[1] && !G.swords.includes(SWORD_NAMES[G.dungeon || 1])) {
+    if (G.bossDown[G.dungeon || 1]) {
+      const sw = SWORD_NAMES[G.dungeon || 1];
+      G.swords.push(sw); saveGame();
+      modal("聖剣", "最奥の祭壇に、聖剣が安置されていた。\n\n⚔ 「" + sw + "」を手に入れた！\n所持している間、パーティ全員の基礎攻撃に +5 の加護（聖剣1本ごと）。", null,
+        [{ label:"探索に戻る", primary:true, fn:() => { showScreen("screen-dungeon"); renderDungeon(); } }]);
+      return;
+    }
+    if (!DUN.swordHint) {
+      DUN.swordHint = true;
+      modal("聖剣の祭壇", "最奥の祭壇に聖剣が安置されているが、大物の気配が近づくのを阻んでいる。\nこの層の大物を倒してから来よう。", null,
+        [{ label:"探索に戻る", primary:true, fn:() => { showScreen("screen-dungeon"); renderDungeon(); } }]);
+      return;
+    }
+  }
   if (ev && !DUN.used.has(key)) { openEvent(ev, key); return; }
   // エンカウント
   let rate = 0.13;
@@ -1046,14 +1236,14 @@ function gainGather(matName, n, layer) {
   return got;
 }
 function layerFishMat(layer) {
-  const pool = Object.values(MON).filter(m => m.layer === layer);
+  const pool = curMons().filter(m => m.layer === layer);
   const mats = [];
   for (const m of pool) for (const p of m.parts) if (MAT_DEF[p.mat].cls === "魚介類") mats.push(p.mat);
   return mats.length ? pick(mats) : null;
 }
 function layerMats(layer) {
   const mats = [];
-  for (const m of Object.values(MON).filter(x => x.layer === layer)) { for (const p of m.parts) mats.push(p.mat); }
+  for (const m of curMons().filter(x => x.layer === layer)) { for (const p of m.parts) mats.push(p.mat); }
   return mats;
 }
 function openEvent(ev, key) {
@@ -1072,26 +1262,34 @@ function openEvent(ev, key) {
       const mats = layerMats(L); let got = [];
       const n = 2 + rnd(2);
       for (let i = 0; i < n; i++) { const mn = pick(mats); if (addItem(mn, L)) got.push(mn); }
-      if (Math.random() < 0.3) { const rare = pick(Object.values(MON).filter(m => m.layer === L)).rare; if (addItem(rare, L)) got.push(rare + "（レア）"); }
+      if (Math.random() < 0.3) { const rare = pick(curMons().filter(m => m.layer === L)).rare; if (addItem(rare, L)) got.push(rare + "（レア）"); }
       done("宝箱を開けた！" + (got.length ? "\n" + got.join("、") + " を手に入れた。" : "\nしかし何も持てなかった（所持上限）。"));
       break; }
     case "altar": G.blessing = 60; done("古い祭壇に祈りを捧げた。恵み（60歩の間、全スキルの経験値 +20%）を受けた。"); break;
     case "camp": for (const m of aliveMembers()) m.hp = Math.min(maxHp(m), m.hp + 10); done("キャンプ跡で小休止した。全員の HP +10。\n（ここではキャンプ調理ができます）"); break;
     case "tablet": {
-      const ms = Object.values(MON).filter(m => m.layer === L); const t = pick(ms);
+      const ms = curMons().filter(m => m.layer === L); const t = pick(ms);
       let text = "碑文：『" + t.name + " の " + t.parts[0].part + " を狙えば " + t.parts[0].mat + " が取れる』";
       if (bestSkill("観察") >= 7) text += "\n追加の一行：『レアな " + t.rare + " は解体の腕次第』";
       modal(ev.name, text, img, [{ label:"閉じる", primary:true, fn:renderDungeon }]);
       break; }
     case "mushroom": {
-      const mats = []; for (const m of Object.values(MON).filter(x => x.layer === L)) for (const p of m.parts) if (MAT_DEF[p.mat].cls === "茸・植物類") mats.push(p.mat);
+      const mats = []; for (const m of curMons().filter(x => x.layer === L)) for (const p of m.parts) if (MAT_DEF[p.mat].cls === "茸・植物類") mats.push(p.mat);
       if (mats.length) { const mn = pick(mats); const got = gainGather(mn, 1 + rnd(3) + gatherBonus(), L); done("キノコの群生地。" + mn + " を " + got + " 個採取した。"); }
       else done("キノコの群生地。めぼしい茸はなかった。");
       break; }
-    case "herb": { const got = gainGather("野草", 1 + rnd(3) + gatherBonus(), L); done("食べられる野草の群生地。野草を " + got + " 個採取した。（野草は生で食べられます：HP+10）"); break; }
+    case "herb": {
+      if (G.dungeon === 2) { const got = gainGather("大樹の実", 1 + rnd(3) + gatherBonus(), L); done("大樹の実りの群生地。大樹の実を " + got + " 個採取した。"); }
+      else { const got = gainGather("野草", 1 + rnd(3) + gatherBonus(), L); done("食べられる野草の群生地。野草を " + got + " 個採取した。（野草は生で食べられます：HP+10）"); }
+      break; }
     case "field": { const got = gainGather("畑の野菜", 2 + rnd(2) + gatherBonus(), L); done("誰かの畑。手入れの行き届いた畑から、畑の野菜を " + got + " 個分けてもらった。全部は取らず、畑は残した。"); break; }
     case "tree": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("花と大樹の広場で休憩した。全員の HP +20・空腹 +10。"); break;
-    case "mirror": { const ms = Object.values(MON).filter(m => m.layer === L); const t = pick(ms); for (const m of aliveMembers()) gainSkillXp(m, "観察", 15, "dungeon-log"); done("水鏡の大広間。水面に " + t.name + " の姿が映り、弱点を看破した（" + t.parts.map(p => p.part).join("・") + "）。観察の経験値を得た。"); break; }
+    case "mirror": { const ms = curMons().filter(m => m.layer === L); const t = pick(ms); for (const m of aliveMembers()) gainSkillXp(m, "観察", 15, "dungeon-log"); done("水鏡の大広間。水面に " + t.name + " の姿が映り、弱点を看破した（" + t.parts.map(p => p.part).join("・") + "）。観察の経験値を得た。"); break; }
+    case "rootshall": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("根の広間で休憩した。全員の HP +20・空腹 +10。"); break;
+    case "hollowshrine": G.blessing = 60; done("樹洞の祠に祈りを捧げた。恵み（60歩の間、全スキルの経験値 +20%）を受けた。"); break;
+    case "ringhall": { const ms = curMons().filter(m => m.layer === L); const t = pick(ms); for (const m of aliveMembers()) gainSkillXp(m, "観察", 15, "dungeon-log"); done("年輪の大広間。年輪の紋様に " + t.name + " の姿が浮かび、弱点を看破した（" + t.parts.map(p => p.part).join("・") + "）。観察の経験値を得た。"); break; }
+    case "lookout": for (const m of aliveMembers()) { m.mp = Math.min(maxMp(m), m.mp + 10); gainSkillXp(m, "観察", 10, "dungeon-log"); } done("枝の見晴らし台。葉の海と空を望み、心が晴れた。全員の MP +10、観察の経験値を得た。"); break;
+    case "summit": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 30); m.mp = Math.min(maxMp(m), m.mp + 15); } done("樹冠の頂。雲海の上の光に包まれた。全員の HP +30・MP +15。"); break;
     case "lavafalls": { const got = gainGather("熱石", 1 + rnd(2), L); done("溶岩の滝。熱石を " + got + " 個採取した。"); break; }
     case "glowshroom": { const got = gainGather("光る茸", 1 + rnd(2), L); done("発光キノコの群生地。光る茸を " + got + " 個採取した。"); break; }
     case "jellylake": {
@@ -1113,8 +1311,9 @@ function openEvent(ev, key) {
 let BTL = null;
 function startBattle() {
   const L = DUN.layer;
-  const pool = Object.values(MON).filter(m => m.layer === L).map(m => {
-    let w = m.id === "m15" ? 0.22 : 1;
+  const boss = floorBoss(G.dungeon || 1, L);
+  const pool = curMons().filter(m => m.layer === L).map(m => {
+    let w = (L === 5 && m.id === boss.id) ? 0.22 : 1;
     const k = (G.kills[m.id] || 0); w *= Math.max(0.3, 1 - k * 0.04);
     return [m, w];
   });
@@ -1193,8 +1392,7 @@ function renderMagicMenu(actor) {
   for (const sn of actor.spells) {
     const s = SPELL[sn]; if (!s) continue;
     const cost = MPC[s.type][s.lv - 1];
-    const usable = !(s.type === "移" && !["影移動","飛翔","音速移動"].includes(s.name)) && s.lv <= 3 + 2; // Lv4/5は第二部
-    if (s.lv >= 4) continue; // 第一部では Lv4/5 の魔法は習得経路がないため通常到達しないが、保険
+    const usable = !(s.type === "移" && !["影移動","飛翔","音速移動"].includes(s.name));
     addBtn(sn + "（" + s.attr + " Lv" + s.lv + "／MP " + cost + "）", () => pushCmd(actor, { kind:"spell", spell: s }), actor.mp < cost || !usable);
     any = true;
   }
@@ -1219,7 +1417,7 @@ function magicDamage(pow, attrLv, ignoreDef) {
 }
 function physDamage(actor, skillName, weapon) {
   const sk = actor.skills[skillName];
-  let dmg = (baseAtk(actor) + weapon) * (1 + (sk.lv - 1) * 0.05);
+  let dmg = (baseAtk(actor) + weapon + (G.swords ? G.swords.length * 5 : 0)) * (1 + (sk.lv - 1) * 0.05);
   if (actor.hunger <= 30) dmg *= 0.8;
   if (BTL.buffs["攻撃"] > 0) dmg *= 1.2;
   if (G.buffs && G.buffs["攻撃"] > 0) dmg *= 1.2;
@@ -1443,6 +1641,10 @@ function victory() {
   const mon = BTL.mon;
   G.kills[mon.id] = (G.kills[mon.id] || 0) + 1;
   logLine("battle-log", mon.name + " を倒した！", "good");
+  if (mon.id === floorBoss(G.dungeon || 1, DUN.layer).id) {
+    if (G.dungeon === 2) { G.secretScrolls = (G.secretScrolls || 0) + 1; logLine("battle-log", "大物が「秘伝のスクロール」を落とした！（ステータス画面で使える）", "gold"); }
+    if (DUN.layer === 5 && !G.bossDown[G.dungeon || 1]) { G.bossDown[G.dungeon || 1] = true; logLine("battle-log", "大物を倒した！最奥の聖剣の祭壇への道が開けた。", "gold"); }
+  }
   for (const m of aliveMembers()) gainAdvXp(m, mon.xp, "battle-log");
   const elems = BTL.lastElems.length ? BTL.lastElems : ["通常"];
   const ui = $("battle-ui"); ui.innerHTML = "";
@@ -1470,7 +1672,14 @@ function init() {
   if (!localStorage.getItem(SAVE_KEY)) $("btn-continue").disabled = true;
   $("btn-new").onclick = () => { newGame(); startCreateFlow(3, () => { renderBase(); modal("FULL COURSE", "街に着いた。まずは3人のパーティで出発だ。\nダンジョンに潜り、素材を狩って調理し、伝説のフルコース（★5品）を完成させよう。素材を売れば資金になり、ギルドで仲間を増やせる。", "assets/logo.jpg", [{ label:"冒険開始", primary:true, fn:renderBase }]); }); };
   $("btn-continue").onclick = () => { if (loadGame()) renderBase(); };
-  $("btn-depart").onclick = () => enterLayer(1, true);
+  $("btn-depart").onclick = () => {
+    if (!part2Unlocked()) { G.dungeon = 1; enterLayer(1, true); return; }
+    modal("出発", "どちらのダンジョンに潜りますか？", null, [
+      { label:"第一のダンジョン（若葉の回廊〜大喰らいの間）", fn:() => { G.dungeon = 1; saveGame(); enterLayer(1, true); } },
+      { label:"大樹の内部（根の迷宮〜樹冠の食卓）", primary:true, fn:() => { G.dungeon = 2; saveGame(); enterLayer(1, true); } },
+      { label:"やめる", fn:renderBase }
+    ]);
+  };
   $("btn-guild").onclick = openGuild;
   $("btn-inn").onclick = doInn;
   $("btn-temple").onclick = openTemple;
@@ -1512,11 +1721,12 @@ function dissect(m, mon, elems) {
   let succ = 0; for (const e of elems) { if (["水","風","光"].includes(e)) succ += 5; if (["土","闇"].includes(e)) succ -= 5; }
   const light = elems.includes("光");
   const got = [];
+  const effLayer = (G.dungeon === 2 ? mon.layer + 5 : mon.layer);
   mon.parts.forEach((p, i) => {
     const n = i === BTL.target ? qty : 1;
-    for (let k = 0; k < n; k++) if (addItem(p.mat, mon.layer, { state, succ, light })) got.push(p.mat);
+    for (let k = 0; k < n; k++) if (addItem(p.mat, effLayer, { state, succ, light })) got.push(p.mat);
   });
-  if (Math.random() * 100 < (lv - 1) * 3) { if (addItem(mon.rare, mon.layer, { state, succ, light })) got.push(mon.rare + "（レア！）"); }
+  if (Math.random() * 100 < (lv - 1) * 3) { if (addItem(mon.rare, effLayer, { state, succ, light })) got.push(mon.rare + "（レア！）"); }
   gainSkillXp(m, "解体", 10 + mon.layer * 2, "battle-log");
   BTL = null; saveGame();
   modal("解体完了", mon.name + " を解体した。\n手に入れた素材：" + (got.length ? got.join("、") : "（所持上限で何も持てなかった）") + "\n状態：" + state + (succ ? "（調理成功率 " + (succ > 0 ? "+" : "") + succ + "%）" : ""), "assets/monsters/" + mon.img + ".jpg",
