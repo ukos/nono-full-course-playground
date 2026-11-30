@@ -94,6 +94,7 @@
     <input id="create-name" type="text" maxlength="10" placeholder="">
     <div class="status-line" style="margin-top:10px;">保有パラメータ：<span id="create-points"></span>（基準20／ガチャで±20%）</div>
     <button class="btn small" id="btn-gacha">運命を引き直す</button>
+    <button class="btn small" id="btn-auto-alloc">自動で割り振る</button>
     <div class="status-line" style="margin-top:8px;">スキルへ振り分け（1点で初期Lv+1、各スキル最大5点）</div>
     <div id="create-alloc"></div>
     <div class="status-line" id="create-remain"></div>
@@ -308,6 +309,16 @@ function makeMember(name, alloc) {
   const m = newMember(name);
   if (alloc) for (const s of ALL_SKILLS) if (alloc[s]) m.skills[s].lv = 1 + alloc[s];
   return m;
+}
+function randomAlloc(points) {
+  const a = {}; for (const s of ALL_SKILLS) a[s] = 0;
+  let left = points;
+  while (left > 0) {
+    const cand = ALL_SKILLS.filter(s => a[s] < 5);
+    if (!cand.length) break;
+    a[pick(cand)]++; left--;
+  }
+  return a;
 }
 let CREATE = null;
 const NAME_SUGGEST = ["ノノ","ユイ","レイ","カイ","ソラ","リン","ハル","ミオ","ジン","アキラ"];
@@ -1419,6 +1430,7 @@ function init() {
   $("btn-inn").onclick = doInn;
   $("btn-temple").onclick = openTemple;
   $("btn-gacha").onclick = () => { CREATE.draft.points = rollPoints(); drawAlloc(); };
+  $("btn-auto-alloc").onclick = () => { CREATE.draft.alloc = randomAlloc(CREATE.draft.points); drawAlloc(); };
   $("btn-create-done").onclick = finishDraft;
   $("btn-create-cancel").onclick = () => { CREATE = null; openGuild(); };
   $("btn-base-cook").onclick = () => openCook("base");
