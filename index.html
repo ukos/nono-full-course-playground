@@ -869,10 +869,55 @@ function renderDungeon() {
   const onStairs = (DUN.x === DUN.start[0] && DUN.y === DUN.start[1]) || (DUN.x === DUN.goal[0] && DUN.y === DUN.goal[1]);
   $("btn-use-stairs").style.display = onStairs ? "block" : "none";
 }
+// 薄い特性背景（2026-12-01 ユーザー決定）： 黒基調のまま、層の特性を10%程度の明度で敷く
+const FLOOR_BG = {
+  1: { top: [4, 10, 4], bottom: [1, 3, 1], kind: "vine", accent: "rgba(140,220,140,0.05)" },
+  2: { top: [3, 6, 14], bottom: [1, 2, 6], kind: "waves", accent: "rgba(130,180,255,0.05)" },
+  3: { top: [10, 4, 2], bottom: [4, 1, 1], kind: "ember", accent: "rgba(255,140,60,0.06)" },
+  4: { top: [5, 4, 10], bottom: [1, 1, 2], kind: "spores", accent: "rgba(160,220,255,0.07)" },
+  5: { top: [10, 3, 5], bottom: [3, 1, 2], kind: "rings", accent: "rgba(255,110,110,0.045)" }
+};
+function srand(seed) { let s = seed * 7919 + 13; return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }; }
+function drawViewBG(ctx, W, H, floor) {
+  const bg = FLOOR_BG[floor] || FLOOR_BG[1];
+  const B = 18;
+  for (let i = 0; i < B; i++) {
+    const t = i / (B - 1);
+    const c = bg.top.map((v, k) => Math.round(v + (bg.bottom[k] - v) * t));
+    ctx.fillStyle = "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")";
+    ctx.fillRect(0, Math.floor(H * i / B), W, Math.ceil(H / B) + 1);
+  }
+  ctx.strokeStyle = bg.accent; ctx.fillStyle = bg.accent; ctx.lineWidth = 2;
+  const rnd = srand(floor);
+  if (bg.kind === "vine") {
+    for (let k = 0; k < 5; k++) {
+      const x0 = W * (0.08 + 0.21 * k); ctx.beginPath(); ctx.moveTo(x0, 0);
+      for (let y = 0; y <= H * 0.4; y += 16) ctx.lineTo(x0 + Math.sin(y * 0.05 + k * 2) * 7, y);
+      ctx.stroke();
+    }
+  } else if (bg.kind === "waves") {
+    for (let r = 0; r < 5; r++) {
+      const y0 = H * 0.62 + r * 16; ctx.beginPath(); ctx.moveTo(0, y0);
+      for (let x = 0; x <= W; x += 18) ctx.lineTo(x, y0 + Math.sin(x * 0.04 + r * 1.7) * 3);
+      ctx.stroke();
+    }
+  } else if (bg.kind === "ember") {
+    for (const a of [0.05, 0.035, 0.02]) { ctx.fillStyle = "rgba(255,110,40," + a + ")"; ctx.fillRect(0, H * (1 - a * 4), W, H * a * 4); }
+    ctx.fillStyle = bg.accent;
+    for (let i = 0; i < 26; i++) ctx.fillRect(rnd() * W, H * 0.4 + rnd() * H * 0.6, 2, 2);
+  } else if (bg.kind === "spores") {
+    for (let i = 0; i < 34; i++) { const s = rnd() < 0.2 ? 3 : 2; ctx.fillRect(rnd() * W, rnd() * H, s, s); }
+  } else if (bg.kind === "rings") {
+    for (const f of [0.2, 0.34, 0.48]) {
+      const s = H * f, x = W / 2 - s / 2, y = H / 2 - s / 2;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s, y); ctx.lineTo(x + s, y + s); ctx.lineTo(x, y + s); ctx.lineTo(x, y); ctx.stroke();
+    }
+  }
+}
 function drawView() {
   const cv = $("view"); const ctx = cv.getContext("2d");
   const W = cv.width, H = cv.height;
-  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  drawViewBG(ctx, W, H, G.floor);
   const px = DUN.x + 0.5, py = DUN.y + 0.5;
   const ang = DUN.dir * Math.PI / 2 - Math.PI / 2; // 北=-90°
   const dx = Math.cos(ang), dy = Math.sin(ang);
