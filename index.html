@@ -80,6 +80,10 @@
   .x-bar { position: absolute; left: 50%; top: 50%; width: 72%; height: 10px; margin: -5px 0 0 -36%; background: #ff2a2a; border-radius: 5px; box-shadow: 0 0 6px rgba(0,0,0,0.7); }
   .x-bar.b1 { transform: rotate(38deg); }
   .x-bar.b2 { transform: rotate(-38deg); }
+  /* ボタン押下時にテキスト選択になってしまう対策（長押し・ドラッグでも選択しない。入力欄だけは選択可のまま） */
+  .screen, #modal-bg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  .screen input, .screen textarea { -webkit-user-select: text; user-select: text; }
+  .btn, .alloc-row button { touch-action: manipulation; }
   #create-name { width: 100%; padding: 10px; font-size: 16px; background: #111; color: #eee; border: 1px solid #888; border-radius: 6px; }
   .alloc-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
   .alloc-row .an { flex: 1; font-size: 15px; }
