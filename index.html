@@ -195,6 +195,15 @@
   <div class="panel"><div class="log" id="battle-log"></div></div>
 </div>
 
+<!-- 解体完了画面（全ダンジョン・全層で共通の専用画面） -->
+<div id="screen-dissect" class="screen">
+  <div id="dissect-members"></div>
+  <img class="monster-img" src="assets/scenes/s34-dismantle-pile.jpg" alt="解体で得た素材">
+  <h2 style="margin:10px 0 4px;">解体完了</h2>
+  <div class="panel" id="dissect-text" style="white-space: pre-wrap;"></div>
+  <button class="btn primary" id="btn-dissect-back">探索に戻る</button>
+</div>
+
 <!-- 汎用リスト画面（調理・図鑑・倉庫など） -->
 <div id="screen-list" class="screen">
   <h2 id="list-title"></h2>
@@ -2242,6 +2251,7 @@ function init() {
   $("btn-camp-cook").onclick = () => openCook("camp");
   $("btn-get-water").onclick = () => { if (addItem("水", DUN.layer)) logLine("dungeon-log", "水を採取した。", "good"); else logLine("dungeon-log", "水を持てない（所持上限）。", "bad"); renderDungeon(); saveGame(); };
   $("btn-use-stairs").onclick = useStairs;
+  $("btn-dissect-back").onclick = () => { showScreen("screen-dungeon"); renderDungeon(); };
   $("btn-status-dungeon").onclick = () => openStatus("screen-dungeon");
   document.addEventListener("keydown", e => {
     if (!DUN || !$("screen-dungeon").classList.contains("active") || $("modal-bg").classList.contains("active")) return;
@@ -2267,9 +2277,9 @@ function dissect(m, mon, elems) {
   if (Math.random() * 100 < (lv - 1) * 3) { if (addItem(mon.rare, effLayer, { state, succ, light })) got.push(mon.rare + "（レア！）"); }
   gainSkillXp(m, "解体", 10 + mon.layer * 2, "battle-log");
   BTL = null; saveGame();
-  modal("解体完了", mon.name + " を解体した。\n手に入れた素材：" + (got.length ? got.join("、") : "（所持上限で何も持てなかった）") + "\n状態：" + state + (succ ? "（調理成功率 " + (succ > 0 ? "+" : "") + succ + "%）" : ""), "assets/monsters/" + mon.img + ".jpg",
-    [{ label:"探索に戻る", primary:true, fn:() => { showScreen("screen-dungeon"); renderDungeon(); } }]);
-  showScreen("screen-dungeon");
+  memberStrip("dissect-members", "dissect");
+  $("dissect-text").textContent = mon.name + " を解体した。\n手に入れた素材：" + (got.length ? got.join("、") : "（所持上限で何も持てなかった）") + "\n状態：" + state + (succ ? "（調理成功率 " + (succ > 0 ? "+" : "") + succ + "%）" : "");
+  showScreen("screen-dissect");
 }
 </script>
 </body>
