@@ -67,10 +67,10 @@
   .grid-cmds { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
   .grid-parts .btn, .grid-cmds .btn { text-align: center; }
   .move-pad { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; align-items: center; }
-  .move-btns { display: grid; grid-template-rows: 1fr 1fr; gap: 6px; height: 104px; }
+  .move-btns { display: grid; grid-template-rows: 1fr 1fr 1fr; gap: 6px; height: 156px; }
   .move-btns .btn { text-align: center; }
-  .stick { position: relative; width: 104px; height: 104px; margin: 0 auto; border: 1px solid #666; border-radius: 50%; background: #111; touch-action: none; }
-  .stick-knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: #333; border: 1px solid #999; pointer-events: none; }
+  .stick { position: relative; width: 156px; height: 156px; margin: 0 auto; border: 1px solid #666; border-radius: 50%; background: #111; touch-action: none; }
+  .stick-knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: #333; border: 1px solid #999; pointer-events: none; }
   .st-a { position: absolute; color: #777; font-size: 11px; pointer-events: none; }
   .st-a.up { top: 3px; left: 50%; transform: translateX(-50%); }
   .st-a.down { bottom: 3px; left: 50%; transform: translateX(-50%); }
@@ -160,7 +160,6 @@
     <canvas id="view" width="480" height="360"></canvas>
     <canvas id="minimap" width="120" height="120"></canvas>
   </div>
-  <div class="status-line" id="dungeon-status"></div>
   <div class="grid2">
     <button class="btn" id="btn-turn-left">◀ 左を向く</button>
     <button class="btn" id="btn-turn-right">右を向く ▶</button>
@@ -170,11 +169,11 @@
     <div class="move-btns">
       <button class="btn" id="btn-forward">▲ 前進</button>
       <button class="btn" id="btn-back">▼ 後退</button>
+      <button class="btn" id="btn-use-stairs">階段を使う</button>
     </div>
   </div>
   <button class="btn" id="btn-camp-cook" style="display:none;">キャンプ調理</button>
   <button class="btn" id="btn-get-water" style="display:none;">水を採取する</button>
-  <button class="btn" id="btn-use-stairs" style="display:none;">階段を使う</button>
   <button class="btn" id="btn-status-dungeon">ステータス・所持素材</button>
   <div class="panel"><div class="log" id="dungeon-log"></div></div>
 </div>
@@ -1342,13 +1341,11 @@ function renderDungeon() {
   $("hud-pos").textContent = "(" + DUN.x + "," + DUN.y + ") " + DIR_NAMES[DUN.dir] + "向き";
   $("hud-day").textContent = G.day + "日目　" + G.gold + "G";
   memberStrip("dungeon-members", "dungeon");
-  const st = aliveMembers().map(m => m.name + " HP" + m.hp + "/空腹" + m.hunger).join("　");
-  $("dungeon-status").textContent = st + "　素材 " + invWeight().toFixed(1) + "kg";
   const key = DUN.x + "," + DUN.y;
   $("btn-camp-cook").style.display = DUN.camps.has(key) || (DUN.events[key] && DUN.events[key].key === "camp") ? "block" : "none";
   $("btn-get-water").style.display = (DUN.events[key] && DUN.events[key].water) ? "block" : "none";
   const onStairs = (DUN.x === DUN.start[0] && DUN.y === DUN.start[1]) || ((DUN.x === DUN.goal[0] && DUN.y === DUN.goal[1]) && DUN.layer < 5);
-  $("btn-use-stairs").style.display = onStairs ? "block" : "none";
+  $("btn-use-stairs").disabled = !onStairs;
 }
 // 薄い特性背景（2026-12-01 ユーザー決定）： 黒基調のまま、層の特性を10%程度の明度で敷く
 const FLOOR_BG = {
@@ -1526,7 +1523,8 @@ function setupStick() {
   const update = e => {
     const r = el.getBoundingClientRect();
     const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-    setKnob(Math.max(-26, Math.min(26, dx)), Math.max(-26, Math.min(26, dy)));
+    const lim = Math.max(18, r.width / 2 - 40);
+    setKnob(Math.max(-lim, Math.min(lim, dx)), Math.max(-lim, Math.min(lim, dy)));
     const ax = Math.abs(dx), ay = Math.abs(dy);
     stickDir = Math.max(ax, ay) < 14 ? null : (ax > ay ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U"));
   };
