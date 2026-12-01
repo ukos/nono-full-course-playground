@@ -97,7 +97,7 @@
   .alloc-row button { width: 44px; padding: 8px 0; background: #111; color: #eee; border: 1px solid #888; border-radius: 6px; font-size: 16px; cursor: pointer; }
   .alloc-row button:disabled { opacity: 0.35; }
   .view-wrap { position: relative; }
-  #minimap { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.4); border-radius: 4px; pointer-events: none; }
+  #minimap { position: absolute; top: 6px; right: 6px; background: transparent; border: none; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -1467,7 +1467,7 @@ function drawMinimap() {
   const cv = $("minimap"); if (!cv || !DUN) return;
   const ctx = cv.getContext("2d");
   const S = 120, cell = S / DUN.w;
-  ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(0, 0, S, S);
+  ctx.clearRect(0, 0, S, S);
   const vis = G.visited[vKey()] || {};
   const full = !!G.mapsFound[vKey()];
   for (let yy = 0; yy < DUN.h; yy++) for (let xx = 0; xx < DUN.w; xx++) {
