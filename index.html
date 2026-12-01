@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Reggae+One&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: #000; color: #eee; font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
+  html, body { background: #000; color: #eee; font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; overflow-x: hidden; }
   body { max-width: 560px; margin: 0 auto; padding: 8px; }
   h1, h2, h3 { font-weight: 600; }
   .screen { display: none; }
@@ -55,11 +55,12 @@
   .muted { color: #888; font-size: 12px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .grid2 .btn { text-align: center; }
-  .strip-wrap { display: flex; gap: 6px; align-items: stretch; margin: 6px 0; }
-  .member-strip { display: flex; gap: 6px; flex: 1; }
-  .mini-card { flex: 1; border: 1px solid #444; border-radius: 6px; padding: 5px 7px; background: #0d0d0d; min-width: 0; }
+  .strip-wrap { display: flex; gap: 6px; align-items: stretch; margin: 6px 0; min-width: 0; max-width: 100%; }
+  .member-strip { display: flex; gap: 6px; flex: 1; min-width: 0; }
+  .mini-card { flex: 1 1 0; width: 0; border: 1px solid #444; border-radius: 6px; padding: 5px 7px; background: #0d0d0d; min-width: 0; overflow: hidden; }
   .mini-card .nm { font-size: 13px; color: #fff; font-weight: bold; }
-  .mini-card .mc-line1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: #ccc; }
+  .mini-card .mc-line1 { display: flex; justify-content: space-between; align-items: baseline; white-space: nowrap; overflow: hidden; font-size: 11px; color: #ccc; }
+  .mini-card .mc-hunger { margin-left: auto; padding-left: 4px; }
   .mini-card .mc-line2 { font-size: 11px; color: #bbb; white-space: nowrap; overflow: hidden; }
   .mini-card.down { opacity: 0.55; }
   .strip-next { width: 34px; flex: none; text-align: center; }
@@ -90,6 +91,9 @@
   /* 「〜が現れた！」の重ね表示（モンスター画像の左下に斜め、劇画フォント） */
   .appear-text { display: none; position: absolute; left: 10px; bottom: 14px; max-width: 92%; font-family: "Reggae One", "Hiragino Kaku Gothic ProN", sans-serif; font-size: 27px; line-height: 1.25; color: #fff; -webkit-text-stroke: 1.5px #000; text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; transform: rotate(-7deg); transform-origin: left bottom; pointer-events: none; }
   .appear-text.show { display: block; animation: appear-pop 0.35s ease-out; }
+  /* 縦向き固定（横向きでは案内を表示して操作を止める） */
+  #rotate-overlay { display: none; position: fixed; inset: 0; background: #000; color: #eee; z-index: 200; align-items: center; justify-content: center; text-align: center; font-size: 18px; line-height: 1.9; padding: 24px; }
+  @media (orientation: landscape) and (max-height: 540px) { #rotate-overlay { display: flex; } }
   @keyframes appear-pop { 0% { transform: rotate(-7deg) scale(2.1); opacity: 0; } 60% { opacity: 1; } 100% { transform: rotate(-7deg) scale(1); opacity: 1; } }
   #create-name { width: 100%; padding: 10px; font-size: 16px; background: #111; color: #eee; border: 1px solid #888; border-radius: 6px; }
   .alloc-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
@@ -198,6 +202,8 @@
   <div id="list-body"></div>
   <button class="btn" id="btn-list-back">戻る</button>
 </div>
+
+<div id="rotate-overlay"><div>このゲームは縦向き専用です<br>端末を縦向きにしてください</div></div>
 
 <!-- モーダル -->
 <div id="modal-bg">
@@ -839,8 +845,8 @@ const stripPage = {};
 function miniCard(m) {
   const div = document.createElement("div"); div.className = "mini-card" + (m.hp <= 0 ? " down" : "");
   const weak = m.hunger <= 30 ? " 弱" : "";
-  div.innerHTML = "<div class='mc-line1'><span class='nm'>" + m.name + "</span> " + titleText(m) + " Lv" + m.advLv + (m.poison ? " 毒" : "") + "</div>" +
-    "<div class='mc-line2'>HP " + m.hp + "/" + maxHp(m) + " MP " + m.mp + "/" + maxMp(m) + " 空腹 " + m.hunger + weak + "</div>";
+  div.innerHTML = "<div class='mc-line1'><span class='nm'>" + m.name + "</span>" + (m.poison ? " <span>毒</span>" : "") + "<span class='mc-hunger'>空腹 " + m.hunger + weak + "</span></div>" +
+    "<div class='mc-line2'>HP " + m.hp + "/" + maxHp(m) + " MP " + m.mp + "/" + maxMp(m) + "</div>";
   return div;
 }
 function memberStrip(containerId, pageKey) {
