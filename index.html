@@ -80,6 +80,8 @@
   <button class="btn primary" id="btn-depart">出発（ダンジョンへ）</button>
   <button class="btn" id="btn-guild">冒険者ギルド</button>
   <button class="btn" id="btn-scroll">道具屋（スクロールを買う）</button>
+  <button class="btn" id="btn-weapon">武器屋</button>
+  <button class="btn" id="btn-armor">防具屋</button>
   <button class="btn" id="btn-inn">宿屋（1人30G・全回復）</button>
   <button class="btn" id="btn-temple">神殿</button>
   <button class="btn" id="btn-base-cook">拠点調理</button>
@@ -552,17 +554,43 @@ const SAVE_KEY = "full-course-save-v1";
 let G = null; // ゲーム状態
 function newMember(name) {
   const skills = {}; for (const s of ALL_SKILLS) skills[s] = { lv:1, xp:0 };
-  return { name, advLv:1, xp:0, hp:50, mp:20, hunger:100, skills, magic:{}, spells:[], titleAdj:"見習い", titleSkill:"剣", poison:false };
+  return { name, advLv:1, xp:0, hp:50, mp:20, hunger:100, skills, magic:{}, spells:[], titleAdj:"見習い", titleSkill:"剣", poison:false, equip:{ w:null, a:null } };
 }
 function maxHp(m) { return 40 + m.advLv * 10; }
 function maxMp(m) { return 15 + m.advLv * 5; }
 function baseAtk(m) { return 8 + m.advLv * 2; }
 function baseDef(m) { return 4 + m.advLv * 2; }
+/* 装備（軽量版、仕様 2.15）: 武器1枠・防具1枠、品揃えは解放済みダンジョン数×2種まで */
+const WEAPONS = [
+  { name:"こん棒", atk:2, price:100 }, { name:"ショートソード", atk:4, price:300 },
+  { name:"ロングソード", atk:7, price:800 }, { name:"鋼の剣", atk:11, price:2000 },
+  { name:"ミスリルソード", atk:16, price:4500 }, { name:"樹心の剣", atk:22, price:9000 },
+  { name:"蒼天の剣", atk:29, price:15000 }, { name:"深淵の剣", atk:37, price:24000 }
+];
+const ARMORS = [
+  { name:"布の服", def:1, price:80 }, { name:"革の鎧", def:3, price:250 },
+  { name:"鎖かたびら", def:5, price:700 }, { name:"鋼の鎧", def:8, price:1800 },
+  { name:"ミスリルメイル", def:12, price:4000 }, { name:"樹皮の鎧", def:17, price:8000 },
+  { name:"蒼天の鎧", def:23, price:13000 }, { name:"深淵の鎧", def:30, price:20000 }
+];
+function equipAtk(m) { return (m.equip && m.equip.w != null) ? WEAPONS[m.equip.w].atk : 0; }
+function equipDef(m) { return (m.equip && m.equip.a != null) ? ARMORS[m.equip.a].def : 0; }
+function unlockedParts() { return 1 + (part2Unlocked() ? 1 : 0) + (part3Unlocked() ? 1 : 0) + (part4Unlocked() ? 1 : 0); }
+function gearStock() { return unlockedParts() * 2; }
+function gearName(g) { return g.kind === "w" ? WEAPONS[g.idx].name : ARMORS[g.idx].name; }
+function gearPrice(g) { return g.kind === "w" ? WEAPONS[g.idx].price : ARMORS[g.idx].price; }
+/* 偶にドロップ: 通常6%／大物30%。品はその部の範囲から、上位ほど出にくい */
+function rollDrop(part, isBoss) {
+  if (Math.random() * 100 >= (isBoss ? 30 : 6)) return null;
+  const max = Math.min(8, part * 2);
+  const idx = Math.floor(Math.pow(Math.random(), 1.5) * max);
+  return { kind: Math.random() < 0.5 ? "w" : "a", idx };
+}
 function newGame() {
   G = { day:1, gold:0, party:[],
     inv:[], warehouse:[], knownRecipes:[], cookedRecipes:[], hints:{}, deepest:1,
     kills:{}, steps:0, crystalDay:0, fullCourseDone:false, fullCourse2Done:false, fullCourse3Done:false, fullCourse4Done:false, over:false, visited:{}, mapsFound:{},
-    dungeon:1, deepest2:0, deepest3:0, deepest4:0, swords:[], secretScrolls:0, bossDown:{} };
+    dungeon:1, deepest2:0, deepest3:0, deepest4:0, swords:[], secretScrolls:0, bossDown:{}, gear:[] };
   saveGame();
 }
 /* キャラエディット: 保有パラメータは基準20、ガチャで ±20%（16〜24） */
@@ -585,7 +613,7 @@ function randomAlloc(points) {
 let CREATE = null;
 const NAME_SUGGEST = ["ノノ","ユイ","レイ","カイ","ソラ","リン","ハル","ミオ","ジン","アキラ"];
 function startCreateFlow(count, onDone) {
-  CREATE = { remaining: count, onDone, idx: 0, draft: null };
+  CREATE = { remaining: count, totalCount: count, base: G.party.length, onDone, idx: 0, draft: null };
   nextDraft();
 }
 function nextDraft() {
@@ -595,9 +623,9 @@ function nextDraft() {
 }
 function renderCreate() {
   showScreen("screen-create");
-  const total = G.party.length + CREATE.idx + 1;
-  $("create-title").textContent = "メンバー作成（" + total + "人目" + (CREATE.remaining > 1 ? "／全" + (G.party.length + CREATE.remaining) + "人" : "") + "）";
-  $("create-name").placeholder = NAME_SUGGEST[(G.party.length + CREATE.idx) % NAME_SUGGEST.length];
+  const total = CREATE.base + CREATE.idx + 1;
+  $("create-title").textContent = "メンバー作成（" + total + "人目" + (CREATE.totalCount > 1 ? "／全" + (CREATE.base + CREATE.totalCount) + "人" : "") + "）";
+  $("create-name").placeholder = NAME_SUGGEST[(CREATE.base + CREATE.idx) % NAME_SUGGEST.length];
   $("btn-create-cancel").style.display = CREATE.remaining === 1 && G.party.length >= 3 ? "block" : "none";
   drawAlloc();
 }
@@ -620,7 +648,7 @@ function drawAlloc() {
 }
 function finishDraft() {
   const nameIn = $("create-name").value.trim();
-  const name = nameIn || NAME_SUGGEST[(G.party.length + CREATE.idx) % NAME_SUGGEST.length];
+  const name = nameIn || NAME_SUGGEST[(CREATE.base + CREATE.idx) % NAME_SUGGEST.length];
   G.party.push(makeMember(name, CREATE.draft.alloc));
   $("create-name").value = "";
   CREATE.idx++; CREATE.remaining--;
@@ -633,6 +661,7 @@ function loadGame() { try { const s = localStorage.getItem(SAVE_KEY); if (s) { G
   if (!G.dungeon) G.dungeon = 1; if (!G.swords) G.swords = []; if (G.secretScrolls === undefined) G.secretScrolls = 0;
   if (!G.bossDown) G.bossDown = {}; if (!G.deepest2) G.deepest2 = 0; if (G.fullCourse2Done === undefined) G.fullCourse2Done = false;
   if (!G.deepest3) G.deepest3 = 0; if (!G.deepest4) G.deepest4 = 0; if (G.fullCourse3Done === undefined) G.fullCourse3Done = false; if (G.fullCourse4Done === undefined) G.fullCourse4Done = false;
+  if (!G.gear) G.gear = []; for (const m of G.party) if (!m.equip) m.equip = { w:null, a:null };
   return true; } } catch(e) {} return false; }
 
 /* ================= ユーティリティ ================= */
@@ -952,6 +981,53 @@ function openScroll() {
     }
   });
 }
+/* 武器屋・防具屋（仕様 2.15）: 買う／売る（買値の半額、装備中の品は売れない） */
+function openGearShop(kind) {
+  const isW = kind === "w";
+  const items = isW ? WEAPONS : ARMORS;
+  openList(isW ? "武器屋" : "防具屋", "所持金 " + G.gold + "G（売却は買値の半額。装備中の品は外すまで売れません）", body => {
+    const h = document.createElement("h3"); h.textContent = "買う"; body.appendChild(h);
+    const stock = gearStock();
+    items.forEach((it, i) => {
+      if (i >= stock) return;
+      listBtn(body, it.name + "（" + (isW ? "攻撃+" + it.atk : "防御+" + it.def) + "／" + it.price + "G）", () => {
+        if (G.gold < it.price) { modal("お金が足りない", "素材を売って稼ぎましょう。", null, [{ label:"戻る", fn:() => openGearShop(kind) }]); return; }
+        G.gold -= it.price; G.gear.push({ kind, idx: i }); saveGame(); openGearShop(kind);
+      });
+    });
+    const h2 = document.createElement("h3"); h2.textContent = "売る（未装備のもの）"; body.appendChild(h2);
+    let any = false;
+    G.gear.forEach((g, gi) => {
+      if (g.kind !== kind) return; any = true;
+      listBtn(body, gearName(g) + " を売る（" + Math.floor(gearPrice(g) / 2) + "G）", () => {
+        G.gold += Math.floor(gearPrice(g) / 2); G.gear.splice(gi, 1); saveGame(); openGearShop(kind);
+      });
+    });
+    if (!any) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "売れる装備品がありません。"; body.appendChild(p); }
+  });
+}
+/* 装備の付け替え（ステータス画面から） */
+function openEquip(m, kind, ret) {
+  const isW = kind === "w";
+  const items = isW ? WEAPONS : ARMORS;
+  if (!m.equip) m.equip = { w:null, a:null };
+  openList(m.name + " の" + (isW ? "武器" : "防具"), "現在：" + (m.equip[kind] != null ? items[m.equip[kind]].name : "なし"), body => {
+    if (m.equip[kind] != null) listBtn(body, "外す（" + items[m.equip[kind]].name + "）", () => {
+      G.gear.push({ kind, idx: m.equip[kind] }); m.equip[kind] = null; saveGame(); openStatus(ret);
+    });
+    let any = false;
+    G.gear.forEach((g, gi) => {
+      if (g.kind !== kind) return; any = true;
+      const it = items[g.idx];
+      listBtn(body, it.name + "（" + (isW ? "攻撃+" + it.atk : "防御+" + it.def) + "）を装備", () => {
+        G.gear.splice(gi, 1);
+        if (m.equip[kind] != null) G.gear.push({ kind, idx: m.equip[kind] });
+        m.equip[kind] = g.idx; saveGame(); openStatus(ret);
+      });
+    });
+    if (!any && m.equip[kind] == null) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "所持している" + (isW ? "武器" : "防具") + "がありません。街の" + (isW ? "武器屋" : "防具屋") + "で買うか、モンスターのドロップを待ちましょう。"; body.appendChild(p); }
+  }, ret || "screen-base");
+}
 /* 肩書き変更 */
 function openTitle() {
   openList("肩書きの変更", "肩書きは自己申告制。形容詞は対応スキルのLvが上限です", body => {
@@ -1046,8 +1122,11 @@ function openStatus(ret) {
       const sp = m.spells.length ? m.spells.join("・") : "なし";
       div.innerHTML = "<span class='nm'>" + m.name + "</span> <span class='muted'>" + titleText(m) + "／冒険者Lv" + m.advLv + "（XP " + m.xp + "）</span>" +
         "<div class='status-line'>HP " + m.hp + "/" + maxHp(m) + "　MP " + m.mp + "/" + maxMp(m) + "　空腹 " + m.hunger + (m.poison ? "　毒" : "") + "</div>" +
-        "<div class='status-line'>スキル：" + sk + "</div><div class='status-line'>魔法：" + mg + "</div><div class='status-line'>呪文：" + sp + "</div>";
+        "<div class='status-line'>スキル：" + sk + "</div><div class='status-line'>魔法：" + mg + "</div><div class='status-line'>呪文：" + sp + "</div>" +
+        "<div class='status-line'>装備：武器 " + (m.equip && m.equip.w != null ? WEAPONS[m.equip.w].name + "（攻撃+" + WEAPONS[m.equip.w].atk + "）" : "なし") + "／防具 " + (m.equip && m.equip.a != null ? ARMORS[m.equip.a].name + "（防御+" + ARMORS[m.equip.a].def + "）" : "なし") + "</div>";
       body.appendChild(div);
+      listBtn(body, m.name + " の武器を変更", () => openEquip(m, "w", ret));
+      listBtn(body, m.name + " の防具を変更", () => openEquip(m, "a", ret));
     }
     const hS = document.createElement("h3"); hS.textContent = "聖剣・秘伝のスクロール"; body.appendChild(hS);
     const ps = document.createElement("p"); ps.className = "status-line";
@@ -1645,7 +1724,7 @@ function magicDamage(pow, attrLv, ignoreDef) {
 }
 function physDamage(actor, skillName, weapon) {
   const sk = actor.skills[skillName];
-  let dmg = (baseAtk(actor) + weapon + (G.swords ? G.swords.length * 5 : 0)) * (1 + (sk.lv - 1) * 0.05);
+  let dmg = (baseAtk(actor) + weapon + equipAtk(actor) + (G.swords ? G.swords.length * 5 : 0)) * (1 + (sk.lv - 1) * 0.05);
   if (actor.hunger <= 30) dmg *= 0.8;
   if (BTL.buffs["攻撃"] > 0) dmg *= 1.2;
   if (G.buffs && G.buffs["攻撃"] > 0) dmg *= 1.2;
@@ -1853,7 +1932,7 @@ function enemyTurn() {
   const t = pick(targets);
   let hit = 82; if (BTL.buffs["浮遊"] > 0) hit -= 20;
   if (Math.random() * 100 >= hit) { logLine("battle-log", BTL.mon.name + " の攻撃は " + t.name + " に当たらなかった", ""); return; }
-  let dmg = BTL.mon.atk - baseDef(t);
+  let dmg = BTL.mon.atk - baseDef(t) - equipDef(t);
   if (t.hunger <= 30) dmg = Math.round(dmg * 1.1);
   if (BTL.buffs["防御"] > 0 || (G.buffs && G.buffs["防御"] > 0)) dmg *= 0.8;
   if (t.defending) { dmg = Math.floor(dmg / 2); t.defending = false; }
@@ -1869,6 +1948,8 @@ function victory() {
   const mon = BTL.mon;
   G.kills[mon.id] = (G.kills[mon.id] || 0) + 1;
   logLine("battle-log", mon.name + " を倒した！", "good");
+  const drop = rollDrop(G.dungeon || 1, mon.id === floorBoss(G.dungeon || 1, DUN.layer).id);
+  if (drop) { G.gear.push(drop); logLine("battle-log", mon.name + " は装備品「" + gearName(drop) + "」を落とした！（ステータス画面で装備できます）", "gold"); }
   if (mon.id === floorBoss(G.dungeon || 1, DUN.layer).id) {
     if ((G.dungeon || 1) >= 2) { G.secretScrolls = (G.secretScrolls || 0) + 1; logLine("battle-log", "大物が「秘伝のスクロール」を落とした！（ステータス画面で使える）", "gold"); }
     if (DUN.layer === 5 && !G.bossDown[G.dungeon || 1]) { G.bossDown[G.dungeon || 1] = true; logLine("battle-log", "大物を倒した！最奥の聖剣の祭壇への道が開けた。", "gold"); }
@@ -1925,6 +2006,8 @@ function init() {
   $("btn-warehouse").onclick = openWarehouse;
   $("btn-sell").onclick = openSell;
   $("btn-scroll").onclick = openScroll;
+  $("btn-weapon").onclick = () => openGearShop("w");
+  $("btn-armor").onclick = () => openGearShop("a");
   $("btn-title-change").onclick = openTitle;
   $("btn-status-base").onclick = () => openStatus("screen-base");
   $("btn-to-title").onclick = () => showScreen("screen-title");
