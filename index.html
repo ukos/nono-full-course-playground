@@ -1413,32 +1413,6 @@ function drawViewBG(ctx, W, H, floor) {
     ctx.fillStyle = "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")";
     ctx.fillRect(0, Math.floor(H * i / B), W, Math.ceil(H / B) + 1);
   }
-  ctx.strokeStyle = bg.accent; ctx.fillStyle = bg.accent; ctx.lineWidth = 2;
-  const rnd = srand(floor + (G && G.dungeon ? (G.dungeon - 1) * 100 : 0));
-  if (bg.kind === "vine") {
-    for (let k = 0; k < 5; k++) {
-      const x0 = W * (0.08 + 0.21 * k); ctx.beginPath(); ctx.moveTo(x0, 0);
-      for (let y = 0; y <= H * 0.4; y += 16) ctx.lineTo(x0 + Math.sin(y * 0.05 + k * 2) * 7, y);
-      ctx.stroke();
-    }
-  } else if (bg.kind === "waves") {
-    for (let r = 0; r < 5; r++) {
-      const y0 = H * 0.62 + r * 16; ctx.beginPath(); ctx.moveTo(0, y0);
-      for (let x = 0; x <= W; x += 18) ctx.lineTo(x, y0 + Math.sin(x * 0.04 + r * 1.7) * 3);
-      ctx.stroke();
-    }
-  } else if (bg.kind === "ember") {
-    for (const a of [0.09, 0.06, 0.035]) { ctx.fillStyle = "rgba(255,110,40," + a + ")"; ctx.fillRect(0, H * (1 - a * 4), W, H * a * 4); }
-    ctx.fillStyle = bg.accent;
-    for (let i = 0; i < 26; i++) ctx.fillRect(rnd() * W, H * 0.4 + rnd() * H * 0.6, 2, 2);
-  } else if (bg.kind === "spores") {
-    for (let i = 0; i < 34; i++) { const s = rnd() < 0.2 ? 3 : 2; ctx.fillRect(rnd() * W, rnd() * H, s, s); }
-  } else if (bg.kind === "rings") {
-    for (const f of [0.2, 0.34, 0.48]) {
-      const s = H * f, x = W / 2 - s / 2, y = H / 2 - s / 2;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s, y); ctx.lineTo(x + s, y + s); ctx.lineTo(x, y + s); ctx.lineTo(x, y); ctx.stroke();
-    }
-  }
 }
 function drawView() {
   const cv = $("view"); const ctx = cv.getContext("2d");
