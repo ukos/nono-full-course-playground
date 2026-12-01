@@ -116,7 +116,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v0.79</div>
+  <div class="version-label">v0.82</div>
 </div>
 
 <!-- 街画面 -->
@@ -355,24 +355,120 @@ for (const m of MONSTERS4) {
 defMat("潮の実","茸・植物類",2,0.3,3); defMat("海藻","茸・植物類",2,0.2,3); defMat("深海茸","茸・植物類",4,0.2,3);
 const MON4 = {}; for (const m of MONSTERS4) MON4[m[0]] = { id:m[0], name:m[1], layer:m[2], hp:m[3], atk:m[4], xp:m[5], img:m[6],
   parts: m[7].map(p => ({ part:p[0], mat:p[1] })), rare: m[8][0] };
-const MON_BY_DUN = { 1: MON, 2: MON2, 3: MON3, 4: MON4 };
-const MON_ALL = Object.assign({}, MON, MON2, MON3, MON4);
+/* ===== 第五部「黄昏の砂海」データ（データ定義 v0.14） ===== */
+const MONSTERS5 = [
+ ["c01","砂かけトカゲ",1,520,58,560,"m81-sand-lizard",[["尾","トカゲ肉","肉類",4,0.8,3],["背","砂鱗","硬質類",4,0.3,0]],["灼けた心臓","肉類",5,0.3,3]],
+ ["c02","棘サボテン小鬼",1,540,60,580,"m82-cactus-imp",[["身","小鬼肉","肉類",4,0.6,3],["棘","サボテン棘","茸・植物類",4,0.3,3]],["黄金サボテン花","特殊類",5,0.1,0]],
+ ["c03","砂漠ガエル",1,500,57,550,"m83-desert-frog",[["脚","カエル脚","肉類",4,0.4,3],["背","砂腺","特殊類",4,0.1,0]],["渇き知らずの玉","特殊類",5,0.1,0]],
+ ["c04","オアシスの番鳥",1,560,59,600,"m84-oasis-guard-bird",[["胸肉","番鳥肉","肉類",4,0.9,3],["羽","泉羽","硬質類",4,0.1,0]],["番鳥の心臓","肉類",5,0.4,3]],
+ ["c05","砂コブラ",2,620,67,680,"m85-sand-cobra",[["身","コブラ肉","肉類",5,0.8,3],["牙","毒牙","特殊類",4,0.1,0]],["コブラの肝","肉類",5,0.2,3]],
+ ["c06","甲羅サソリ",2,640,66,700,"m86-shell-scorpion",[["鋏","サソリ身","肉類",5,0.5,3],["尾","砂尾","硬質類",4,0.2,0]],["琥珀砂","特殊類",5,0.2,0]],
+ ["c07","蜃気楼チョウ",2,600,65,660,"m87-mirage-butterfly",[["羽","幻影羽","特殊類",5,0.1,0],["体","幻影粉","特殊類",5,0.1,0]],["蜃気楼の雫","特殊類",5,0.1,0]],
+ ["c08","砂像ゴーレム",2,660,68,720,"m88-sand-statue-golem",[["腕","砂岩塊","鉱物類",5,0.5,0],["核","砂核","特殊類",5,0.4,0]],["心臓砂","鉱物類",5,0.3,0]],
+ ["c09","砂ミイラ",3,720,75,800,"m89-sand-mummy",[["身","干し肉","肉類",5,0.7,3],["布","包帯布","特殊類",5,0.2,0]],["ミイラの心臓","肉類",5,0.3,3]],
+ ["c10","墓守コブラ",3,740,77,820,"m90-tomb-cobra",[["身","墓守コブラ肉","肉類",5,0.9,3],["皮","墓守皮","硬質類",5,0.2,0]],["墓守の心臓","肉類",5,0.4,3]],
+ ["c11","砂嵐タカ",3,700,78,810,"m91-sandstorm-hawk",[["胸肉","タカ肉","肉類",5,0.8,3],["翼","嵐羽","硬質類",5,0.1,0]],["嵐の心臓","肉類",5,0.3,3]],
+ ["c12","黄金スカラベ",3,760,74,830,"m92-golden-scarab",[["身","スカラベ肉","肉類",5,0.5,3],["甲羅","黄金甲羅","硬質類",5,0.4,0]],["太陽の宝玉","特殊類",5,0.2,0]],
+ ["c13","墓守の犬獣",4,840,85,920,"m93-tomb-hound",[["身","犬獣肉","肉類",5,1.1,3],["牙","墓守牙","硬質類",5,0.3,0]],["犬獣の心臓","肉類",5,0.4,3]],
+ ["c14","砂鮫",4,880,88,960,"m94-sand-shark",[["背肉","砂鮫肉","肉類",5,1.6,3],["鰭","砂鰭","硬質類",5,0.4,0]],["砂鮫の肝","肉類",5,0.4,3]],
+ ["c15","守墓ゴーレム",4,900,86,980,"m95-tomb-golem",[["核","守墓核","特殊類",5,0.4,0],["腕","黒岩片","鉱物類",5,0.5,0]],["王墓の心臓石","鉱物類",5,0.3,0]],
+ ["c16","蜃気楼の魔人",4,860,89,970,"m96-mirage-jinn",[["体","幻影体","特殊類",5,0.3,0],["ランプ","魔人のランプ","特殊類",5,0.2,0]],["蜃気楼の心","特殊類",5,0.2,0]],
+ ["c17","砂海の番竜",5,1000,95,1100,"m97-sand-sea-dragon",[["背肉","番竜肉","肉類",5,1.8,3],["心臓","番竜の心臓","肉類",5,0.5,3],["角","砂海角","硬質類",5,1.0,0]],["砂竜髄","特殊類",5,0.3,0]],
+ ["c18","玉座の衛兵サソリ",5,980,93,1080,"m98-throne-scorpion",[["鋏","衛兵サソリ身","肉類",5,0.6,3],["甲羅","玉座甲羅","硬質類",5,0.9,0]],["衛兵の宝玉","特殊類",5,0.2,0]],
+ ["c19","黄昏のフェニックス",5,960,97,1120,"m99-dusk-phoenix",[["身","フェニックス肉","肉類",5,0.7,3],["羽","黄昏羽","特殊類",5,0.1,0]],["不死鳥の涙","特殊類",5,0.1,0]],
+ ["c20","墓守の大獣",5,1150,102,1500,"m100-tomb-great-beast",[["極上肉","大獣の極上肉","肉類",5,2.2,3],["心臓","砂海の心臓","肉類",5,0.8,3],["冠","砂漠の冠","硬質類",5,1.2,0]],["太陽神の涙","特殊類",5,0.3,0]]
+];
+for (const m of MONSTERS5) {
+  for (const p of m[7]) defMat(p[1], p[2], p[3], p[4], p[5]);
+  defMat(m[8][0], m[8][1], m[8][2], m[8][3], m[8][4]);
+}
+defMat("砂漠の実","茸・植物類",2,0.3,3); defMat("砂茸","茸・植物類",4,0.2,3); defMat("オアシスの雫","特殊類",2,0.2,0);
+const MON5 = {}; for (const m of MONSTERS5) MON5[m[0]] = { id:m[0], name:m[1], layer:m[2], hp:m[3], atk:m[4], xp:m[5], img:m[6],
+  parts: m[7].map(p => ({ part:p[0], mat:p[1] })), rare: m[8][0] };
+/* ===== 第六部「氷結の洞窟」データ（データ定義 v0.15） ===== */
+const MONSTERS6 = [
+ ["d01","雪かけトカゲ",1,620,68,680,"m101-snow-lizard",[["尾","雪トカゲ肉","肉類",4,0.8,3],["背","氷鱗","硬質類",4,0.3,0]],["凍えた心臓","肉類",5,0.3,3]],
+ ["d02","霜柱小鬼",1,640,70,700,"m102-frost-imp",[["身","小鬼肉","肉類",4,0.6,3],["棘","霜柱","鉱物類",4,0.3,0]],["白銀の霜花","特殊類",5,0.1,0]],
+ ["d03","氷ガエル",1,600,67,660,"m103-ice-frog",[["脚","氷ガエル脚","肉類",4,0.4,3],["背","氷腺","特殊類",4,0.1,0]],["凍らぬ玉","特殊類",5,0.1,0]],
+ ["d04","雪原の番鳥",1,660,69,720,"m104-snow-guard-bird",[["胸肉","雪鳥肉","肉類",4,0.9,3],["羽","雪羽","硬質類",4,0.1,0]],["雪鳥の心臓","肉類",5,0.4,3]],
+ ["d05","氷コブラ",2,740,79,820,"m105-ice-cobra",[["身","氷コブラ肉","肉類",5,0.8,3],["牙","氷牙","特殊類",4,0.1,0]],["氷コブラの肝","肉類",5,0.2,3]],
+ ["d06","氷殻ガニ",2,760,78,840,"m106-ice-crab",[["鋏","氷ガニ身","魚介類",5,0.5,2],["甲羅","氷殻","硬質類",4,0.3,0]],["氷琥珀","特殊類",5,0.2,0]],
+ ["d07","オーロラチョウ",2,720,77,800,"m107-aurora-butterfly",[["羽","極光羽","特殊類",5,0.1,0],["体","極光粉","特殊類",5,0.1,0]],["オーロラの雫","特殊類",5,0.1,0]],
+ ["d08","氷像ゴーレム",2,780,80,860,"m108-ice-statue-golem",[["腕","氷岩塊","鉱物類",5,0.5,0],["核","氷核","特殊類",5,0.4,0]],["心臓氷","鉱物類",5,0.3,0]],
+ ["d09","凍結ミイラ",3,860,89,960,"m109-frozen-mummy",[["身","凍結干し肉","肉類",5,0.7,3],["布","凍布","特殊類",5,0.2,0]],["凍結ミイラの心臓","肉類",5,0.3,3]],
+ ["d10","氷窟コブラ",3,880,91,980,"m110-ice-cave-cobra",[["身","氷窟コブラ肉","肉類",5,0.9,3],["皮","氷窟皮","硬質類",5,0.2,0]],["氷窟の心臓","肉類",5,0.4,3]],
+ ["d11","吹雪タカ",3,840,92,970,"m111-blizzard-hawk",[["胸肉","吹雪タカ肉","肉類",5,0.8,3],["翼","吹雪羽","硬質類",5,0.1,0]],["吹雪の心臓","肉類",5,0.3,3]],
+ ["d12","氷晶スカラベ",3,900,88,990,"m112-crystal-scarab",[["身","氷晶スカラベ肉","肉類",5,0.5,3],["甲羅","氷晶甲羅","硬質類",5,0.4,0]],["極光の宝玉","特殊類",5,0.2,0]],
+ ["d13","氷墓の犬獣",4,1000,101,1100,"m113-frost-hound",[["身","氷犬獣肉","肉類",5,1.1,3],["牙","氷墓牙","硬質類",5,0.3,0]],["氷犬獣の心臓","肉類",5,0.4,3]],
+ ["d14","氷鮫",4,1040,104,1140,"m114-ice-shark",[["背肉","氷鮫肉","肉類",5,1.6,3],["鰭","氷鰭","硬質類",5,0.4,0]],["氷鮫の肝","肉類",5,0.4,3]],
+ ["d15","氷晶ゴーレム",4,1060,102,1160,"m115-crystal-golem",[["核","氷晶核","特殊類",5,0.4,0],["腕","黒氷片","鉱物類",5,0.5,0]],["氷王の心臓石","鉱物類",5,0.3,0]],
+ ["d16","オーロラの魔人",4,1020,105,1150,"m116-aurora-jinn",[["体","極光体","特殊類",5,0.3,0],["ランプ","魔人の氷ランプ","特殊類",5,0.2,0]],["オーロラの心","特殊類",5,0.2,0]],
+ ["d17","氷海の番竜",5,1180,112,1300,"m117-ice-sea-dragon",[["背肉","氷竜肉","肉類",5,1.8,3],["心臓","氷竜の心臓","肉類",5,0.5,3],["角","氷海角","硬質類",5,1.0,0]],["氷竜髄","特殊類",5,0.3,0]],
+ ["d18","氷玉座の衛兵",5,1160,110,1280,"m118-ice-throne-guard",[["核","衛兵氷核","特殊類",5,0.4,0],["腕","衛兵の氷腕","鉱物類",5,0.8,0]],["衛兵の氷宝玉","特殊類",5,0.2,0]],
+ ["d19","極光フェニックス",5,1140,114,1320,"m119-aurora-phoenix",[["身","極光フェニックス肉","肉類",5,0.7,3],["羽","極光焔羽","特殊類",5,0.1,0]],["不死鳥の氷涙","特殊類",5,0.1,0]],
+ ["d20","氷結の大獣",5,1360,120,1800,"m120-frozen-great-beast",[["極上肉","氷結の極上肉","肉類",5,2.2,3],["心臓","氷結の心臓","肉類",5,0.8,3],["冠","氷雪の冠","硬質類",5,1.2,0]],["白夜神の涙","特殊類",5,0.3,0]]
+];
+for (const m of MONSTERS6) {
+  for (const p of m[7]) defMat(p[1], p[2], p[3], p[4], p[5]);
+  defMat(m[8][0], m[8][1], m[8][2], m[8][3], m[8][4]);
+}
+defMat("雪の実","茸・植物類",2,0.3,3); defMat("氷茸","茸・植物類",4,0.2,3); defMat("氷結の雫","特殊類",2,0.2,0);
+const MON6 = {}; for (const m of MONSTERS6) MON6[m[0]] = { id:m[0], name:m[1], layer:m[2], hp:m[3], atk:m[4], xp:m[5], img:m[6],
+  parts: m[7].map(p => ({ part:p[0], mat:p[1] })), rare: m[8][0] };
+/* ===== 第七部「月夜の古城」データ（データ定義 v0.16） ===== */
+const MONSTERS7 = [
+ ["e01","月かけトカゲ",1,740,80,800,"m121-moon-lizard",[["尾","月トカゲ肉","肉類",4,0.8,3],["背","月鱗","硬質類",4,0.3,0]],["月光の心臓","肉類",5,0.3,3]],
+ ["e02","従者小鬼",1,760,82,820,"m122-servant-imp",[["身","小鬼肉","肉類",4,0.6,3],["帽","従者の鈴","特殊類",4,0.1,0]],["銀の給仕鈴","特殊類",5,0.1,0]],
+ ["e03","月ガエル",1,720,79,780,"m123-moon-frog",[["脚","月ガエル脚","肉類",4,0.4,3],["背","月腺","特殊類",4,0.1,0]],["満月の玉","特殊類",5,0.1,0]],
+ ["e04","月夜の番鳥",1,780,81,840,"m124-moon-guard-bird",[["胸肉","月鳥肉","肉類",4,0.9,3],["羽","月羽","硬質類",4,0.1,0]],["月鳥の心臓","肉類",5,0.4,3]],
+ ["e05","月コブラ",2,880,93,960,"m125-moon-cobra",[["身","月コブラ肉","肉類",5,0.8,3],["牙","月牙","特殊類",4,0.1,0]],["月コブラの肝","肉類",5,0.2,3]],
+ ["e06","銀殻ガニ",2,900,92,980,"m126-silver-crab",[["鋏","銀ガニ身","魚介類",5,0.5,2],["甲羅","銀殻","硬質類",4,0.3,0]],["月琥珀","特殊類",5,0.2,0]],
+ ["e07","月光チョウ",2,860,91,940,"m127-moonlight-butterfly",[["羽","月光羽","特殊類",5,0.1,0],["体","月光粉","特殊類",5,0.1,0]],["夜光の雫","特殊類",5,0.1,0]],
+ ["e08","城像ゴーレム",2,920,94,1000,"m128-castle-golem",[["腕","城岩塊","鉱物類",5,0.5,0],["核","月核","特殊類",5,0.4,0]],["心臓月石","鉱物類",5,0.3,0]],
+ ["e09","月ミイラ",3,1020,105,1120,"m129-moon-mummy",[["身","月干し肉","肉類",5,0.7,3],["布","月布","特殊類",5,0.2,0]],["月ミイラの心臓","肉類",5,0.3,3]],
+ ["e10","古城コブラ",3,1040,107,1140,"m130-castle-cobra",[["身","古城コブラ肉","肉類",5,0.9,3],["皮","古城皮","硬質類",5,0.2,0]],["古城の心臓","肉類",5,0.4,3]],
+ ["e11","夜風タカ",3,1000,108,1130,"m131-night-hawk",[["胸肉","夜風タカ肉","肉類",5,0.8,3],["翼","夜風羽","硬質類",5,0.1,0]],["夜風の心臓","肉類",5,0.3,3]],
+ ["e12","月晶スカラベ",3,1060,104,1150,"m132-moon-scarab",[["身","月晶スカラベ肉","肉類",5,0.5,3],["甲羅","月晶甲羅","硬質類",5,0.4,0]],["満月の宝玉","特殊類",5,0.2,0]],
+ ["e13","鏡墓の犬獣",4,1180,119,1280,"m133-mirror-hound",[["身","鏡犬獣肉","肉類",5,1.1,3],["牙","鏡墓牙","硬質類",5,0.3,0]],["鏡犬獣の心臓","肉類",5,0.4,3]],
+ ["e14","月鮫",4,1220,122,1320,"m134-moon-shark",[["背肉","月鮫肉","肉類",5,1.6,3],["鰭","月鰭","硬質類",5,0.4,0]],["月鮫の肝","肉類",5,0.4,3]],
+ ["e15","月晶ゴーレム",4,1240,120,1340,"m135-moon-crystal-golem",[["核","月晶核","特殊類",5,0.4,0],["腕","黒月片","鉱物類",5,0.5,0]],["月王の心臓石","鉱物類",5,0.3,0]],
+ ["e16","月影の魔人",4,1200,123,1330,"m136-moon-jinn",[["体","月影体","特殊類",5,0.3,0],["ランプ","魔人の月ランプ","特殊類",5,0.2,0]],["月影の心","特殊類",5,0.2,0]],
+ ["e17","月海の番竜",5,1380,132,1500,"m137-moon-sea-dragon",[["背肉","月竜肉","肉類",5,1.8,3],["心臓","月竜の心臓","肉類",5,0.5,3],["角","月海角","硬質類",5,1.0,0]],["月竜髄","特殊類",5,0.3,0]],
+ ["e18","月玉座の衛兵",5,1360,130,1480,"m138-moon-throne-guard",[["核","衛兵月核","特殊類",5,0.4,0],["腕","衛兵の月腕","鉱物類",5,0.8,0]],["衛兵の月宝玉","特殊類",5,0.2,0]],
+ ["e19","月光フェニックス",5,1340,134,1520,"m139-moon-phoenix",[["身","月光フェニックス肉","肉類",5,0.7,3],["羽","月光焔羽","特殊類",5,0.1,0]],["不死鳥の月涙","特殊類",5,0.1,0]],
+ ["e20","月夜の大獣",5,1600,140,2100,"m140-moon-great-beast",[["極上肉","月夜の極上肉","肉類",5,2.2,3],["心臓","月夜の心臓","肉類",5,0.8,3],["冠","月光の冠","硬質類",5,1.2,0]],["月神の涙","特殊類",5,0.3,0]]
+];
+for (const m of MONSTERS7) {
+  for (const p of m[7]) defMat(p[1], p[2], p[3], p[4], p[5]);
+  defMat(m[8][0], m[8][1], m[8][2], m[8][3], m[8][4]);
+}
+defMat("月の実","茸・植物類",2,0.3,3); defMat("月茸","茸・植物類",4,0.2,3); defMat("月光の雫","特殊類",2,0.2,0);
+const MON7 = {}; for (const m of MONSTERS7) MON7[m[0]] = { id:m[0], name:m[1], layer:m[2], hp:m[3], atk:m[4], xp:m[5], img:m[6],
+  parts: m[7].map(p => ({ part:p[0], mat:p[1] })), rare: m[8][0] };
+const MON_BY_DUN = { 1: MON, 2: MON2, 3: MON3, 4: MON4, 5: MON5, 6: MON6, 7: MON7 };
+const MON_ALL = Object.assign({}, MON, MON2, MON3, MON4, MON5, MON6, MON7);
 function curMons() { return Object.values(MON_BY_DUN[G && G.dungeon ? G.dungeon : 1]); }
 function floorBoss(dun, floor) {
   const pool = Object.values(MON_BY_DUN[dun] || MON).filter(m => m.layer === floor);
   return pool.reduce((a, b) => (b.xp > a.xp ? b : a), pool[0]);
 }
-const SWORD_NAMES = { 1: "暁光の聖剣", 2: "樹冠の聖剣", 3: "蒼天の聖剣", 4: "深淵の聖剣" };
+const SWORD_NAMES = { 1: "暁光の聖剣", 2: "樹冠の聖剣", 3: "蒼天の聖剣", 4: "深淵の聖剣", 5: "陽炎の聖剣", 6: "霜華の聖剣", 7: "月影の聖剣" };
 const LAYER_NAMES2 = ["", "根の迷宮", "樹洞の層", "年輪の回廊", "枝の街道", "樹冠の食卓"];
 const LAYER_NAMES3 = ["", "雲海の参道", "風化の回廊", "天空の中庭", "星詠みの塔", "天空の食卓"];
 const LAYER_NAMES4 = ["", "潮だまりの参道", "珊瑚の回廊", "沈殿の中庭", "深淵の祭壇", "海溝の玉座"];
-const NAMES_BY_DUN = { 1: null, 2: LAYER_NAMES2, 3: LAYER_NAMES3, 4: LAYER_NAMES4 };
-const DUNGEON_TITLE = { 1: "第一のダンジョン", 2: "大樹の内部", 3: "天空の遺跡", 4: "深海の神殿" };
-const DUNGEON_SHORT = { 1: "", 2: "大樹 ", 3: "天空 ", 4: "深海 " };
+const LAYER_NAMES5 = ["", "オアシスの参道", "砂塵の回廊", "埋没神殿の中庭", "王墓の回廊", "砂海の食卓"];
+const LAYER_NAMES6 = ["", "凍てつく参道", "氷柱の回廊", "凍湖の広間", "氷晶の回廊", "氷結の食卓"];
+const LAYER_NAMES7 = ["", "月光の参道", "古城の大広間", "月見の中庭", "鏡の回廊", "月夜の食卓"];
+const NAMES_BY_DUN = { 1: null, 2: LAYER_NAMES2, 3: LAYER_NAMES3, 4: LAYER_NAMES4, 5: LAYER_NAMES5, 6: LAYER_NAMES6, 7: LAYER_NAMES7 };
+const DUNGEON_TITLE = { 1: "第一のダンジョン", 2: "大樹の内部", 3: "天空の遺跡", 4: "深海の神殿", 5: "黄昏の砂海", 6: "氷結の洞窟", 7: "月夜の古城" };
+const DUNGEON_SHORT = { 1: "", 2: "大樹 ", 3: "天空 ", 4: "深海 ", 5: "砂海 ", 6: "氷結 ", 7: "月夜 " };
 function layerNames() { return NAMES_BY_DUN[G && G.dungeon ? G.dungeon : 1] || LAYER_NAMES; }
 function part2Unlocked() { return RECIPES.filter(r => r.star).every(r => G.cookedRecipes.includes(r.id)); }
 function part3Unlocked() { return RECIPES2.filter(r => r.star).every(r => G.cookedRecipes.includes(r.id)); }
 function part4Unlocked() { return RECIPES3.filter(r => r.star).every(r => G.cookedRecipes.includes(r.id)); }
+function part5Unlocked() { return RECIPES4.filter(r => r.star).every(r => G.cookedRecipes.includes(r.id)); }
+function part6Unlocked() { return RECIPES5.filter(r => r.star).every(r => G.cookedRecipes.includes(r.id)); }
+function part7Unlocked() { return RECIPES6.filter(r => r.star).every(r => G.cookedRecipes.includes(r.id)); }
 // レシピ: [名前, 場所(camp/base), [食材...], 難易度, HP, MP, 空腹, バフ, ★, 画像]
 const RECIPES = [
  ["ゼリーの冷やし鉢","camp",["ゼリー膜"],1,20,0,10,null,false,"d01-chilled-jelly"],
@@ -565,8 +661,149 @@ const RECIPES4 = [
  ["海藻と潮の実の煮物","base",["海藻","潮の実","水"],2,45,0,50,null,false,"d179-seaweed-tide-simmer"],
  ["深海茸の塩焼き","base",["深海茸"],4,45,35,20,null,false,"d180-deep-mushroom-salt"]
 ].map((r, i) => ({ id:"w"+(i+1), name:r[0], place:r[1], needs:r[2], diff:r[3], hp:r[4], mp:r[5], hunger:r[6], buff:r[7], star:r[8], img:r[9] }));
-const RECIPES_BY_PART = { 1: RECIPES, 2: RECIPES2, 3: RECIPES3, 4: RECIPES4 };
-const RECIPES_ALL = RECIPES.concat(RECIPES2, RECIPES3, RECIPES4);
+const RECIPES5 = [
+ ["トカゲ肉の砂焼き","camp",["トカゲ肉"],4,80,0,30,null,false,"d181-sand-lizard-grill"],
+ ["小鬼肉の棘焼き","camp",["小鬼肉"],4,80,0,30,null,false,"d182-thorn-imp"],
+ ["カエル脚の素焼き","camp",["カエル脚"],4,45,0,20,null,false,"d183-frog-legs"],
+ ["番鳥肉の直火焼き","camp",["番鳥肉"],4,80,0,30,null,false,"d184-guard-bird-grill"],
+ ["コブラ肉の串焼き","camp",["コブラ肉"],5,80,0,30,null,false,"d185-cobra-skewer"],
+ ["サソリ身の炭火焼き","camp",["サソリ身"],5,80,0,30,null,false,"d186-scorpion-charcoal"],
+ ["幻影羽の燻し","camp",["幻影羽"],5,45,35,20,null,false,"d187-mirage-feather"],
+ ["砂核の蒸し焼き","camp",["砂核"],5,45,35,20,null,false,"d188-sand-core-steam"],
+ ["干し肉の炙り","camp",["干し肉"],5,80,0,30,null,false,"d189-dried-meat-sear"],
+ ["墓守コブラ肉の厚切り焼き","camp",["墓守コブラ肉"],5,80,0,30,null,false,"d190-tomb-cobra-grill"],
+ ["タカ肉の嵐焼き","camp",["タカ肉"],5,80,0,30,null,false,"d191-hawk-storm-grill"],
+ ["スカラベ肉の甲羅焼き","camp",["スカラベ肉"],5,80,0,30,null,false,"d192-scarab-shell-grill"],
+ ["犬獣肉の直火焼き","camp",["犬獣肉"],5,80,0,30,null,false,"d193-hound-grill"],
+ ["砂鮫肉の厚切りステーキ","camp",["砂鮫肉"],5,80,0,30,null,false,"d194-sand-shark-steak"],
+ ["守墓核の黒岩蒸し","camp",["守墓核"],5,45,35,20,null,false,"d195-tomb-core-steam"],
+ ["幻影体の燻製","camp",["幻影体"],5,45,35,20,null,false,"d196-mirage-smoke"],
+ ["番竜肉の直火ステーキ","camp",["番竜肉"],5,80,0,30,null,false,"d197-dragon-steak"],
+ ["衛兵サソリの塩茹で","camp",["衛兵サソリ身"],5,80,0,30,null,false,"d198-guard-scorpion-boil"],
+ ["フェニックス肉の炙り","camp",["フェニックス肉"],5,80,0,30,null,false,"d199-phoenix-sear"],
+ ["大獣の極上肉の厚切り焼き","camp",["大獣の極上肉"],5,80,0,100,null,false,"d200-great-beast-steak"],
+ ["砂漠の実のサラダ","camp",["砂漠の実"],2,20,0,20,null,false,"d201-desert-fruit-salad"],
+ ["蜃気楼スープ","camp",["オアシスの雫"],2,20,35,10,null,false,"d202-mirage-soup"],
+ ["砂茸のグリル","camp",["砂茸"],4,45,35,20,null,false,"d203-sand-mushroom-grill"],
+ ["オアシスの宝玉鍋","base",["番鳥肉","番鳥の心臓","水"],5,80,0,30,"防御",true,"d204-oasis-jewel-pot"],
+ ["守護蠍の琥珀仕立て","base",["サソリ身","琥珀砂"],5,80,0,30,"命中",true,"d205-amber-scorpion"],
+ ["黄金スカラベの太陽仕立て","base",["スカラベ肉","太陽の宝玉"],5,80,0,30,null,true,"d206-sun-scarab"],
+ ["守墓核の黒岩グリル","base",["守墓核","王墓の心臓石"],5,80,80,30,null,true,"d207-tomb-core-grill"],
+ ["砂海の心臓のグリル","base",["砂海の心臓","太陽神の涙"],5,999,0,50,"攻撃",true,"d208-sand-heart-grill"],
+ ["トカゲ肉の灼け石焼き","base",["トカゲ肉","灼けた心臓"],5,80,0,30,null,false,"d209-lizard-stone"],
+ ["小鬼肉の黄金花蒸し","base",["小鬼肉","黄金サボテン花"],5,80,0,30,null,false,"d210-imp-flower-steam"],
+ ["カエル脚の渇き知らず煮","base",["カエル脚","渇き知らずの玉"],5,45,80,20,null,false,"d211-frog-stew"],
+ ["コブラ肉の肝ソース添え","base",["コブラ肉","コブラの肝"],5,80,0,30,"攻撃",false,"d212-cobra-liver"],
+ ["幻影体の蜃気楼和え","base",["幻影体","蜃気楼の雫"],5,45,80,20,null,false,"d213-mirage-dressing"],
+ ["干し肉の王墓蒸し","base",["干し肉","ミイラの心臓"],5,80,0,30,null,false,"d214-dried-meat-tomb"],
+ ["タカ肉の嵐仕立て","base",["タカ肉","嵐の心臓"],5,80,0,30,"攻撃",false,"d215-hawk-storm-platter"],
+ ["犬獣肉の墓守仕立て","base",["犬獣肉","犬獣の心臓"],5,80,0,30,null,false,"d216-hound-platter"],
+ ["砂鮫肉の肝鍋","base",["砂鮫肉","砂鮫の肝","水"],5,80,0,30,null,false,"d217-sand-shark-pot"],
+ ["魔人のランプ蒸し","base",["魔人のランプ","蜃気楼の心"],5,45,80,20,null,false,"d218-jinn-lamp"],
+ ["番竜肉の砂竜仕立て","base",["番竜肉","砂竜髄"],5,80,0,30,null,false,"d219-dragon-platter"],
+ ["衛兵サソリの宝玉鍋","base",["衛兵サソリ身","衛兵の宝玉","水"],5,80,0,30,"防御",false,"d220-guard-scorpion-pot"],
+ ["フェニックス肉の涙ソース添え","base",["フェニックス肉","不死鳥の涙"],5,80,0,30,"命中",false,"d221-phoenix-tear"],
+ ["砂漠の実と砂茸の煮物","base",["砂漠の実","砂茸","水"],4,45,0,50,null,false,"d222-desert-simmer"],
+ ["砂茸の塩焼き","base",["砂茸"],4,45,35,20,null,false,"d223-sand-mushroom-salt"],
+ ["コブラ肉の毒牙抜き煮","base",["コブラ肉","水"],5,80,0,30,null,false,"d224-cobra-detox-stew"],
+ ["砂核の砂釜","base",["砂核","砂岩塊","水"],5,80,0,30,null,false,"d225-sand-core-pot"]
+].map((r, i) => ({ id:"x"+(i+1), name:r[0], place:r[1], needs:r[2], diff:r[3], hp:r[4], mp:r[5], hunger:r[6], buff:r[7], star:r[8], img:r[9] }));
+const RECIPES6 = [
+ ["雪トカゲ肉の氷焼き","camp",["雪トカゲ肉"],4,80,0,30,null,false,"d226-snow-lizard-grill"],
+ ["小鬼肉の霜焼き","camp",["小鬼肉"],4,80,0,30,null,false,"d227-frost-imp"],
+ ["氷ガエル脚の素焼き","camp",["氷ガエル脚"],4,45,0,20,null,false,"d228-ice-frog-legs"],
+ ["雪鳥肉の直火焼き","camp",["雪鳥肉"],4,80,0,30,null,false,"d229-snow-bird-grill"],
+ ["氷コブラ肉の串焼き","camp",["氷コブラ肉"],5,80,0,30,null,false,"d230-ice-cobra-skewer"],
+ ["氷ガニ身の炭火焼き","camp",["氷ガニ身"],5,80,0,30,null,false,"d231-ice-crab-charcoal"],
+ ["極光羽の燻し","camp",["極光羽"],5,45,35,20,null,false,"d232-aurora-feather"],
+ ["氷核の蒸し焼き","camp",["氷核"],5,45,35,20,null,false,"d233-ice-core-steam"],
+ ["凍結干し肉の炙り","camp",["凍結干し肉"],5,80,0,30,null,false,"d234-frozen-dried-sear"],
+ ["氷窟コブラ肉の厚切り焼き","camp",["氷窟コブラ肉"],5,80,0,30,null,false,"d235-ice-cave-cobra-grill"],
+ ["吹雪タカ肉の嵐焼き","camp",["吹雪タカ肉"],5,80,0,30,null,false,"d236-blizzard-hawk-grill"],
+ ["氷晶スカラベ肉の甲羅焼き","camp",["氷晶スカラベ肉"],5,80,0,30,null,false,"d237-crystal-scarab-grill"],
+ ["氷犬獣肉の直火焼き","camp",["氷犬獣肉"],5,80,0,30,null,false,"d238-frost-hound-grill"],
+ ["氷鮫肉の厚切りステーキ","camp",["氷鮫肉"],5,80,0,30,null,false,"d239-ice-shark-steak"],
+ ["氷晶核の黒氷蒸し","camp",["氷晶核"],5,45,35,20,null,false,"d240-crystal-core-steam"],
+ ["極光体の燻製","camp",["極光体"],5,45,35,20,null,false,"d241-aurora-smoke"],
+ ["氷竜肉の直火ステーキ","camp",["氷竜肉"],5,80,0,30,null,false,"d242-ice-dragon-steak"],
+ ["衛兵氷核の塩茹で","camp",["衛兵氷核"],5,80,0,30,null,false,"d243-guard-core-boil"],
+ ["極光フェニックス肉の炙り","camp",["極光フェニックス肉"],5,80,0,30,null,false,"d244-aurora-phoenix-sear"],
+ ["氷結の極上肉の厚切り焼き","camp",["氷結の極上肉"],5,80,0,100,null,false,"d245-frozen-great-steak"],
+ ["雪の実のサラダ","camp",["雪の実"],2,20,0,20,null,false,"d246-snow-fruit-salad"],
+ ["オーロラスープ","camp",["氷結の雫"],2,20,35,10,null,false,"d247-aurora-soup"],
+ ["氷茸のグリル","camp",["氷茸"],4,45,35,20,null,false,"d248-ice-mushroom-grill"],
+ ["雪原の宝玉鍋","base",["雪鳥肉","雪鳥の心臓","水"],5,80,0,30,"防御",true,"d249-snow-jewel-pot"],
+ ["守護蟹の氷琥珀仕立て","base",["氷ガニ身","氷琥珀"],5,80,0,30,"命中",true,"d250-ice-amber-crab"],
+ ["氷晶スカラベの極光仕立て","base",["氷晶スカラベ肉","極光の宝玉"],5,80,0,30,null,true,"d251-aurora-scarab"],
+ ["氷晶核の黒氷グリル","base",["氷晶核","氷王の心臓石"],5,80,80,30,null,true,"d252-crystal-core-grill"],
+ ["氷結の心臓のグリル","base",["氷結の心臓","白夜神の涙"],5,999,0,50,"攻撃",true,"d253-frozen-heart-grill"],
+ ["雪トカゲ肉の凍て石焼き","base",["雪トカゲ肉","凍えた心臓"],5,80,0,30,null,false,"d254-snow-lizard-stone"],
+ ["小鬼肉の霜花蒸し","base",["小鬼肉","白銀の霜花"],5,80,0,30,null,false,"d255-frost-flower-steam"],
+ ["氷ガエル脚の凍らぬ煮","base",["氷ガエル脚","凍らぬ玉"],5,45,80,20,null,false,"d256-ice-frog-stew"],
+ ["氷コブラ肉の肝ソース添え","base",["氷コブラ肉","氷コブラの肝"],5,80,0,30,"攻撃",false,"d257-ice-cobra-liver"],
+ ["極光体のオーロラ和え","base",["極光体","オーロラの雫"],5,45,80,20,null,false,"d258-aurora-dressing"],
+ ["凍結干し肉の氷墓蒸し","base",["凍結干し肉","凍結ミイラの心臓"],5,80,0,30,null,false,"d259-frozen-tomb-steam"],
+ ["吹雪タカ肉の吹雪仕立て","base",["吹雪タカ肉","吹雪の心臓"],5,80,0,30,"攻撃",false,"d260-blizzard-hawk-platter"],
+ ["氷犬獣肉の氷墓仕立て","base",["氷犬獣肉","氷犬獣の心臓"],5,80,0,30,null,false,"d261-frost-hound-platter"],
+ ["氷鮫肉の肝鍋","base",["氷鮫肉","氷鮫の肝","水"],5,80,0,30,null,false,"d262-ice-shark-pot"],
+ ["魔人の氷ランプ蒸し","base",["魔人の氷ランプ","オーロラの心"],5,45,80,20,null,false,"d263-ice-jinn-lamp"],
+ ["氷竜肉の氷竜仕立て","base",["氷竜肉","氷竜髄"],5,80,0,30,null,false,"d264-ice-dragon-platter"],
+ ["衛兵氷核の宝玉鍋","base",["衛兵氷核","衛兵の氷宝玉","水"],5,80,0,30,"防御",false,"d265-guard-core-pot"],
+ ["極光フェニックス肉の氷涙ソース添え","base",["極光フェニックス肉","不死鳥の氷涙"],5,80,0,30,"命中",false,"d266-aurora-phoenix-tear"],
+ ["雪の実と氷茸の煮物","base",["雪の実","氷茸","水"],4,45,0,50,null,false,"d267-snow-simmer"],
+ ["氷茸の塩焼き","base",["氷茸"],4,45,35,20,null,false,"d268-ice-mushroom-salt"],
+ ["氷コブラ肉の氷牙抜き煮","base",["氷コブラ肉","水"],5,80,0,30,null,false,"d269-ice-cobra-detox"],
+ ["氷核の氷釜","base",["氷核","氷岩塊","水"],5,80,0,30,null,false,"d270-ice-core-pot"]
+].map((r, i) => ({ id:"y"+(i+1), name:r[0], place:r[1], needs:r[2], diff:r[3], hp:r[4], mp:r[5], hunger:r[6], buff:r[7], star:r[8], img:r[9] }));
+const RECIPES7 = [
+ ["月トカゲ肉の月焼き","camp",["月トカゲ肉"],4,80,0,30,null,false,"d271-moon-lizard-grill"],
+ ["小鬼肉の給仕焼き","camp",["小鬼肉"],4,80,0,30,null,false,"d272-servant-imp"],
+ ["月ガエル脚の素焼き","camp",["月ガエル脚"],4,45,0,20,null,false,"d273-moon-frog-legs"],
+ ["月鳥肉の直火焼き","camp",["月鳥肉"],4,80,0,30,null,false,"d274-moon-bird-grill"],
+ ["月コブラ肉の串焼き","camp",["月コブラ肉"],5,80,0,30,null,false,"d275-moon-cobra-skewer"],
+ ["銀ガニ身の炭火焼き","camp",["銀ガニ身"],5,80,0,30,null,false,"d276-silver-crab-charcoal"],
+ ["月光羽の燻し","camp",["月光羽"],5,45,35,20,null,false,"d277-moonlight-feather"],
+ ["月核の蒸し焼き","camp",["月核"],5,45,35,20,null,false,"d278-moon-core-steam"],
+ ["月干し肉の炙り","camp",["月干し肉"],5,80,0,30,null,false,"d279-moon-dried-sear"],
+ ["古城コブラ肉の厚切り焼き","camp",["古城コブラ肉"],5,80,0,30,null,false,"d280-castle-cobra-grill"],
+ ["夜風タカ肉の嵐焼き","camp",["夜風タカ肉"],5,80,0,30,null,false,"d281-night-hawk-grill"],
+ ["月晶スカラベ肉の甲羅焼き","camp",["月晶スカラベ肉"],5,80,0,30,null,false,"d282-moon-scarab-grill"],
+ ["鏡犬獣肉の直火焼き","camp",["鏡犬獣肉"],5,80,0,30,null,false,"d283-mirror-hound-grill"],
+ ["月鮫肉の厚切りステーキ","camp",["月鮫肉"],5,80,0,30,null,false,"d284-moon-shark-steak"],
+ ["月晶核の黒月蒸し","camp",["月晶核"],5,45,35,20,null,false,"d285-moon-core-black-steam"],
+ ["月影体の燻製","camp",["月影体"],5,45,35,20,null,false,"d286-moon-shadow-smoke"],
+ ["月竜肉の直火ステーキ","camp",["月竜肉"],5,80,0,30,null,false,"d287-moon-dragon-steak"],
+ ["衛兵月核の塩茹で","camp",["衛兵月核"],5,80,0,30,null,false,"d288-moon-guard-core-boil"],
+ ["月光フェニックス肉の炙り","camp",["月光フェニックス肉"],5,80,0,30,null,false,"d289-moon-phoenix-sear"],
+ ["月夜の極上肉の厚切り焼き","camp",["月夜の極上肉"],5,80,0,100,null,false,"d290-moon-great-steak"],
+ ["月の実のサラダ","camp",["月の実"],2,20,0,20,null,false,"d291-moon-fruit-salad"],
+ ["月光スープ","camp",["月光の雫"],2,20,35,10,null,false,"d292-moonlight-soup"],
+ ["月茸のグリル","camp",["月茸"],4,45,35,20,null,false,"d293-moon-mushroom-grill"],
+ ["月夜の宝玉鍋","base",["月鳥肉","月鳥の心臓","水"],5,80,0,30,"防御",true,"d294-moon-jewel-pot"],
+ ["守護蟹の月琥珀仕立て","base",["銀ガニ身","月琥珀"],5,80,0,30,"命中",true,"d295-moon-amber-crab"],
+ ["月晶スカラベの満月仕立て","base",["月晶スカラベ肉","満月の宝玉"],5,80,0,30,null,true,"d296-full-moon-scarab"],
+ ["月晶核の黒月グリル","base",["月晶核","月王の心臓石"],5,80,80,30,null,true,"d297-moon-core-grill"],
+ ["月夜の心臓のグリル","base",["月夜の心臓","月神の涙"],5,999,0,50,"攻撃",true,"d298-moon-heart-grill"],
+ ["月トカゲ肉の月石焼き","base",["月トカゲ肉","月光の心臓"],5,80,0,30,null,false,"d299-moon-lizard-stone"],
+ ["小鬼肉の銀鈴蒸し","base",["小鬼肉","銀の給仕鈴"],5,80,0,30,null,false,"d300-servant-bell-steam"],
+ ["月ガエル脚の満月煮","base",["月ガエル脚","満月の玉"],5,45,80,20,null,false,"d301-moon-frog-stew"],
+ ["月コブラ肉の肝ソース添え","base",["月コブラ肉","月コブラの肝"],5,80,0,30,"攻撃",false,"d302-moon-cobra-liver"],
+ ["月影体の月光和え","base",["月影体","夜光の雫"],5,45,80,20,null,false,"d303-moon-shadow-dressing"],
+ ["月干し肉の月墓蒸し","base",["月干し肉","月ミイラの心臓"],5,80,0,30,null,false,"d304-moon-tomb-steam"],
+ ["夜風タカ肉の夜風仕立て","base",["夜風タカ肉","夜風の心臓"],5,80,0,30,"攻撃",false,"d305-night-hawk-platter"],
+ ["鏡犬獣肉の鏡仕立て","base",["鏡犬獣肉","鏡犬獣の心臓"],5,80,0,30,null,false,"d306-mirror-hound-platter"],
+ ["月鮫肉の肝鍋","base",["月鮫肉","月鮫の肝","水"],5,80,0,30,null,false,"d307-moon-shark-pot"],
+ ["魔人の月ランプ蒸し","base",["魔人の月ランプ","月影の心"],5,45,80,20,null,false,"d308-moon-jinn-lamp"],
+ ["月竜肉の月竜仕立て","base",["月竜肉","月竜髄"],5,80,0,30,null,false,"d309-moon-dragon-platter"],
+ ["衛兵月核の宝玉鍋","base",["衛兵月核","衛兵の月宝玉","水"],5,80,0,30,"防御",false,"d310-moon-guard-core-pot"],
+ ["月光フェニックス肉の月涙ソース添え","base",["月光フェニックス肉","不死鳥の月涙"],5,80,0,30,"命中",false,"d311-moon-phoenix-tear"],
+ ["月の実と月茸の煮物","base",["月の実","月茸","水"],4,45,0,50,null,false,"d312-moon-simmer"],
+ ["月茸の塩焼き","base",["月茸"],4,45,35,20,null,false,"d313-moon-mushroom-salt"],
+ ["月コブラ肉の月牙抜き煮","base",["月コブラ肉","水"],5,80,0,30,null,false,"d314-moon-cobra-detox"],
+ ["月核の月釜","base",["月核","城岩塊","水"],5,80,0,30,null,false,"d315-moon-core-pot"]
+].map((r, i) => ({ id:"z"+(i+1), name:r[0], place:r[1], needs:r[2], diff:r[3], hp:r[4], mp:r[5], hunger:r[6], buff:r[7], star:r[8], img:r[9] }));
+const RECIPES_BY_PART = { 1: RECIPES, 2: RECIPES2, 3: RECIPES3, 4: RECIPES4, 5: RECIPES5, 6: RECIPES6, 7: RECIPES7 };
+const RECIPES_ALL = RECIPES.concat(RECIPES2, RECIPES3, RECIPES4, RECIPES5, RECIPES6, RECIPES7);
 function recipeById(id) { return RECIPES_ALL.find(r => r.id === id); }
 /* 呪文: [名前, 属性, Lv, 型] 型: 単=攻撃単体 全=攻撃全体 回単/回全=回復 状=状態 補=補助 移=移動・探索 召=召喚 */
 const SPELLS = [
@@ -642,8 +879,8 @@ const ARMORS = [
 ];
 function equipAtk(m) { return (m.equip && m.equip.w != null) ? WEAPONS[m.equip.w].atk : 0; }
 function equipDef(m) { return (m.equip && m.equip.a != null) ? ARMORS[m.equip.a].def : 0; }
-function unlockedParts() { return 1 + (part2Unlocked() ? 1 : 0) + (part3Unlocked() ? 1 : 0) + (part4Unlocked() ? 1 : 0); }
-function gearStock() { return unlockedParts() * 2; }
+function unlockedParts() { return 1 + (part2Unlocked() ? 1 : 0) + (part3Unlocked() ? 1 : 0) + (part4Unlocked() ? 1 : 0) + (part5Unlocked() ? 1 : 0) + (part6Unlocked() ? 1 : 0) + (part7Unlocked() ? 1 : 0); }
+function gearStock() { return Math.min(8, unlockedParts() * 2); }
 function gearName(g) { return g.kind === "w" ? WEAPONS[g.idx].name : ARMORS[g.idx].name; }
 function gearPrice(g) { return g.kind === "w" ? WEAPONS[g.idx].price : ARMORS[g.idx].price; }
 /* 偶にドロップ: 通常6%／大物30%。品はその部の範囲から、上位ほど出にくい */
@@ -656,8 +893,8 @@ function rollDrop(part, isBoss) {
 function newGame() {
   G = { day:1, gold:0, party:[],
     inv:[], warehouse:[], knownRecipes:[], cookedRecipes:[], hints:{}, deepest:1,
-    kills:{}, steps:0, crystalDay:0, fullCourseDone:false, fullCourse2Done:false, fullCourse3Done:false, fullCourse4Done:false, over:false, visited:{}, mapsFound:{},
-    dungeon:1, deepest2:0, deepest3:0, deepest4:0, swords:[], secretScrolls:0, bossDown:{}, gear:[] };
+    kills:{}, steps:0, crystalDay:0, fullCourseDone:false, fullCourse2Done:false, fullCourse3Done:false, fullCourse4Done:false, fullCourse5Done:false, fullCourse6Done:false, fullCourse7Done:false, over:false, visited:{}, mapsFound:{},
+    dungeon:1, deepest2:0, deepest3:0, deepest4:0, deepest5:0, deepest6:0, deepest7:0, swords:[], secretScrolls:0, bossDown:{}, gear:[] };
   saveGame();
 }
 /* キャラエディット: 保有パラメータは基準20、ガチャで ±20%（16〜24） */
@@ -728,6 +965,9 @@ function loadGame() { try { const s = localStorage.getItem(SAVE_KEY); if (s) { G
   if (!G.dungeon) G.dungeon = 1; if (!G.swords) G.swords = []; if (G.secretScrolls === undefined) G.secretScrolls = 0;
   if (!G.bossDown) G.bossDown = {}; if (!G.deepest2) G.deepest2 = 0; if (G.fullCourse2Done === undefined) G.fullCourse2Done = false;
   if (!G.deepest3) G.deepest3 = 0; if (!G.deepest4) G.deepest4 = 0; if (G.fullCourse3Done === undefined) G.fullCourse3Done = false; if (G.fullCourse4Done === undefined) G.fullCourse4Done = false;
+  if (!G.deepest5) G.deepest5 = 0; if (G.fullCourse5Done === undefined) G.fullCourse5Done = false;
+  if (!G.deepest6) G.deepest6 = 0; if (G.fullCourse6Done === undefined) G.fullCourse6Done = false;
+  if (!G.deepest7) G.deepest7 = 0; if (G.fullCourse7Done === undefined) G.fullCourse7Done = false;
   if (!G.gear) G.gear = []; for (const m of G.party) if (!m.equip) m.equip = { w:null, a:null };
   return true; } } catch(e) {} return false; }
 
@@ -882,7 +1122,7 @@ function renderBase() {
   bgmSet("town");
   showScreen("screen-base");
   const starN = rs => G.cookedRecipes.filter(id => rs.find(r => r.id === id && r.star)).length;
-  $("base-status").textContent = G.day + "日目　所持金 " + G.gold + "G　所持素材 " + G.inv.length + "個（" + invWeight().toFixed(1) + "kg / " + carryCap() + "kg）　到達：第" + G.deepest + "層" + (G.deepest2 ? "・大樹 第" + G.deepest2 + "層" : "") + (G.deepest3 ? "・天空 第" + G.deepest3 + "層" : "") + (G.deepest4 ? "・深海 第" + G.deepest4 + "層" : "") + "　フルコース " + starN(RECIPES) + "/5" + (part2Unlocked() ? "・大樹 " + starN(RECIPES2) + "/5" : "") + (part3Unlocked() ? "・天空 " + starN(RECIPES3) + "/5" : "") + (part4Unlocked() ? "・深海 " + starN(RECIPES4) + "/5" : "");
+  $("base-status").textContent = G.day + "日目　所持金 " + G.gold + "G　所持素材 " + G.inv.length + "個（" + invWeight().toFixed(1) + "kg / " + carryCap() + "kg）　到達：第" + G.deepest + "層" + (G.deepest2 ? "・大樹 第" + G.deepest2 + "層" : "") + (G.deepest3 ? "・天空 第" + G.deepest3 + "層" : "") + (G.deepest4 ? "・深海 第" + G.deepest4 + "層" : "") + (G.deepest5 ? "・砂海 第" + G.deepest5 + "層" : "") + (G.deepest6 ? "・氷結 第" + G.deepest6 + "層" : "") + (G.deepest7 ? "・月夜 第" + G.deepest7 + "層" : "") + "　フルコース " + starN(RECIPES) + "/5" + (part2Unlocked() ? "・大樹 " + starN(RECIPES2) + "/5" : "") + (part3Unlocked() ? "・天空 " + starN(RECIPES3) + "/5" : "") + (part4Unlocked() ? "・深海 " + starN(RECIPES4) + "/5" : "") + (part5Unlocked() ? "・砂海 " + starN(RECIPES5) + "/5" : "") + (part6Unlocked() ? "・氷結 " + starN(RECIPES6) + "/5" : "") + (part7Unlocked() ? "・月夜 " + starN(RECIPES7) + "/5" : "");
   memberStrip("base-members", "base");
 }
 /* 汎用リスト画面 */
@@ -963,18 +1203,21 @@ function doCook(cook, r, place) {
   if (success && firstTime) G.cookedRecipes.push(r.id);
   if (success && !firstTime && !G.cookedRecipes.includes(r.id)) G.cookedRecipes.push(r.id);
   saveGame();
-  const part = { r:1, u:2, v:3, w:4 }[r.id.charAt(0)] || 1;
+  const part = { r:1, u:2, v:3, w:4, x:5, y:6, z:7 }[r.id.charAt(0)] || 1;
   const stars = RECIPES_BY_PART[part].filter(x => x.star && G.cookedRecipes.includes(x.id)).length;
-  const COURSE_LABEL = { 1:"伝説のフルコース", 2:"大樹のフルコース", 3:"天空のフルコース", 4:"深海のフルコース" };
+  const COURSE_LABEL = { 1:"伝説のフルコース", 2:"大樹のフルコース", 3:"天空のフルコース", 4:"深海のフルコース", 5:"砂海のフルコース", 6:"氷結のフルコース", 7:"月夜のフルコース" };
   let text = r.name + " が完成した！\n" + resultText + "\nパーティ全員：HP +" + (hp >= 999 ? "全回復" : hp) + (mp ? "／MP +" + mp : "") + "／空腹 +" + hunger + buffText;
   if (r.star && success) text += "\n\n★" + COURSE_LABEL[part] + " " + stars + "/5";
-  const DONE_KEY = { 1:"fullCourseDone", 2:"fullCourse2Done", 3:"fullCourse3Done", 4:"fullCourse4Done" }[part];
-  const DONE_IMG = { 1:"d30-grilled-champions-heart", 2:"d85-tree-heart-grill", 3:"d118-sky-heart-grill", 4:"d163-trench-heart-grill" }[part];
+  const DONE_KEY = { 1:"fullCourseDone", 2:"fullCourse2Done", 3:"fullCourse3Done", 4:"fullCourse4Done", 5:"fullCourse5Done", 6:"fullCourse6Done", 7:"fullCourse7Done" }[part];
+  const DONE_IMG = { 1:"d30-grilled-champions-heart", 2:"d85-tree-heart-grill", 3:"d118-sky-heart-grill", 4:"d163-trench-heart-grill", 5:"d208-sand-heart-grill", 6:"d253-frozen-heart-grill", 7:"d298-moon-heart-grill" }[part];
   const DONE_TEXT = {
     1: "前菜・汁物・焼物・口直し・主菜——5品が揃い、伝説のフルコースが完成した！\n\n冒険者ギルドに新しい依頼が貼られたようだ。「大樹の内部」の調査依頼——第二部の始まりだ。\n\n最下層の奥では、BotDの世界に伝わる伝説のアイテムが手に入るかもしれない……という噂もある。",
     2: "根の恵みから樹冠の宴まで——大樹の5品が揃い、第二部のフルコースが完成した！\n\n冒険者ギルドに新しい依頼が貼られたようだ。「天空の遺跡」の調査依頼——第三部の始まりだ。",
     3: "雲海の恵みから蒼天の宴まで——天空の5品が揃い、第三部のフルコースが完成した！\n\n冒険者ギルドに新しい依頼が貼られたようだ。「深海の神殿」の調査依頼——第四部、最後のダンジョンだ。",
-    4: "潮だまりの恵みから海溝の宴まで——深海の5品が揃い、第四部のフルコースが完成した！\n\n四つのダンジョン、四つのフルコース——すべてを制覇した。これ以上の依頼はギルドにもない。\nあとは自由に、狩と調理の日々を楽しもう。"
+    4: "潮だまりの恵みから海溝の宴まで——深海の5品が揃い、第四部のフルコースが完成した！\n\n冒険者ギルドに新しい依頼が貼られたようだ。「黄昏の砂海」の調査依頼——第五部の始まりだ。",
+    5: "オアシスの恵みから黄昏の宴まで——砂海の5品が揃い、第五部のフルコースが完成した！\n\n冒険者ギルドに新しい依頼が貼られたようだ。「氷結の洞窟」の調査依頼——第六部の始まりだ。",
+    6: "凍てつく参道から白夜の宴まで——氷結の5品が揃い、第六部のフルコースが完成した！\n\n冒険者ギルドに新しい依頼が貼られたようだ。「月夜の古城」の調査依頼——第七部の始まりだ。",
+    7: "月光の参道から月夜の宴まで——月夜の5品が揃い、第七部のフルコースが完成した！\n\n七つのダンジョン、七つのフルコース——すべてを制覇した。これ以上の依頼はギルドにもない。\nあとは自由に、狩と調理の日々を楽しもう。"
   }[part];
   modal("🍽 " + r.name, text, "assets/dishes/" + r.img + ".jpg", [{ label: "食べる", primary:true, fn: () => {
     if (r.star && stars >= 5 && !G[DONE_KEY]) { G[DONE_KEY] = true; saveGame();
@@ -1139,7 +1382,7 @@ function openTitle() {
 const NPC_NAMES = ["ゴンザ","ミラ","タロウ","セシル","ハンス","リオ","カナタ","ベル","オットー","ユキ"];
 function openGuild() {
   openList("冒険者ギルド", "パーティ " + G.party.length + "/10人　所持金 " + G.gold + "G", body => {
-    for (const [unlocked, title] of [[part2Unlocked, "大樹の内部"], [part3Unlocked, "天空の遺跡"], [part4Unlocked, "深海の神殿"]]) {
+    for (const [unlocked, title] of [[part2Unlocked, "大樹の内部"], [part3Unlocked, "天空の遺跡"], [part4Unlocked, "深海の神殿"], [part5Unlocked, "黄昏の砂海"], [part6Unlocked, "氷結の洞窟"], [part7Unlocked, "月夜の古城"]]) {
       if (unlocked()) {
         const p = document.createElement("p"); p.className = "status-line";
         p.textContent = "📜 依頼：「" + title + "」の調査——解放済み（出発時にダンジョンを選べます）";
@@ -1317,7 +1560,22 @@ const LAYER_EVENTS4 = { 1:{ key:"tidegate", name:"潮だまりの大鳥居", img
   3:{ key:"treasury", name:"沈殿の宝物庫", img:"s31-sunken-treasury" },
   4:{ key:"abyssaltar", name:"深淵の大祭壇", img:"s32-abyss-grand-altar" },
   5:{ key:"trenchthrone", name:"海溝の玉座", img:"s33-trench-throne" } };
-const EVENTS_BY_DUN = { 1: LAYER_EVENTS, 2: LAYER_EVENTS2, 3: LAYER_EVENTS3, 4: LAYER_EVENTS4 };
+const LAYER_EVENTS5 = { 1:{ key:"oasisspring", name:"オアシスの大泉", img:"s35-oasis-spring" },
+  2:{ key:"sandcorridor", name:"砂塵の大回廊", img:"s36-sand-grand-corridor" },
+  3:{ key:"buriedtreasury", name:"埋没神殿の宝物庫", img:"s37-buried-treasury" },
+  4:{ key:"tombdoor", name:"王墓の大扉", img:"s38-tomb-great-door" },
+  5:{ key:"duskdining", name:"黄昏の食卓跡", img:"s39-dusk-dining-ruins" } };
+const LAYER_EVENTS6 = { 1:{ key:"glaciergate", name:"氷河の大門", img:"s40-glacier-gate" },
+  2:{ key:"iciclecorridor", name:"氷柱の大回廊", img:"s41-icicle-corridor" },
+  3:{ key:"frozentreasury", name:"凍湖の宝物庫", img:"s42-frozen-treasury" },
+  4:{ key:"crystaldoor", name:"氷晶の大扉", img:"s43-crystal-great-door" },
+  5:{ key:"whitenightdining", name:"白夜の食卓跡", img:"s44-white-night-dining" } };
+const LAYER_EVENTS7 = { 1:{ key:"moonlitgate", name:"月光の大門", img:"s45-moonlit-gate" },
+  2:{ key:"castlegrandhall", name:"古城の大広間", img:"s46-castle-grand-hall" },
+  3:{ key:"moonlittreasury", name:"月下の宝物庫", img:"s47-moonlit-treasury" },
+  4:{ key:"mirrordoor", name:"鏡の大扉", img:"s48-mirror-great-door" },
+  5:{ key:"moonlitdining", name:"月夜の食卓跡", img:"s49-moonlit-dining" } };
+const EVENTS_BY_DUN = { 1: LAYER_EVENTS, 2: LAYER_EVENTS2, 3: LAYER_EVENTS3, 4: LAYER_EVENTS4, 5: LAYER_EVENTS5, 6: LAYER_EVENTS6, 7: LAYER_EVENTS7 };
 function vKey() { return (G.dungeon || 1) + ":" + (DUN ? DUN.layer : 1); }
 function enterLayer(layer, fromAbove) {
   bgmSet("dungeon");
@@ -1340,7 +1598,7 @@ function enterLayer(layer, fromAbove) {
   if (!G.mapsFound[(G.dungeon || 1) + ":" + layer] && idx < shuffled.length) { mapPos = shuffled[idx]; idx++; }
   const pos = fromAbove ? g.start : g.goal;
   DUN = { layer, map: g.map, w: g.w, h: g.h, x: pos[0], y: pos[1], dir: 0, start: g.start, goal: g.goal, events, used, camps, mapPos, swordHint: false };
-  const dk = { 1:"deepest", 2:"deepest2", 3:"deepest3", 4:"deepest4" }[G.dungeon || 1];
+  const dk = { 1:"deepest", 2:"deepest2", 3:"deepest3", 4:"deepest4", 5:"deepest5", 6:"deepest6", 7:"deepest7" }[G.dungeon || 1];
   G[dk] = Math.max(G[dk] || 0, layer);
   showScreen("screen-dungeon");
   logLine("dungeon-log", (G.dungeon && G.dungeon !== 1 ? DUNGEON_TITLE[G.dungeon] + " " : "") + "第" + layer + "層「" + layerNames()[layer] + "」に入った。", "");
@@ -1395,7 +1653,28 @@ const FLOOR_BG4 = {
   4: { top: [8, 12, 25], bottom: [2, 4, 8], kind: "spores", accent: "rgba(120,255,230,0.13)" },
   5: { top: [6, 8, 18], bottom: [2, 2, 6], kind: "rings", accent: "rgba(100,160,255,0.10)" }
 };
-const BG_BY_DUN = { 1: FLOOR_BG, 2: FLOOR_BG2, 3: FLOOR_BG3, 4: FLOOR_BG4 };
+const FLOOR_BG5 = {
+  1: { top: [46, 32, 18], bottom: [16, 11, 6], kind: "waves", accent: "rgba(255,200,120,0.12)" },
+  2: { top: [40, 28, 16], bottom: [13, 9, 5], kind: "waves", accent: "rgba(255,180,100,0.10)" },
+  3: { top: [34, 24, 14], bottom: [11, 8, 4], kind: "rings", accent: "rgba(255,210,140,0.10)" },
+  4: { top: [26, 18, 12], bottom: [8, 6, 4], kind: "spores", accent: "rgba(220,180,120,0.10)" },
+  5: { top: [38, 20, 14], bottom: [12, 7, 5], kind: "waves", accent: "rgba(255,150,90,0.13)" }
+};
+const FLOOR_BG6 = {
+  1: { top: [30, 44, 58], bottom: [10, 15, 22], kind: "waves", accent: "rgba(170,220,255,0.12)" },
+  2: { top: [26, 40, 54], bottom: [8, 13, 19], kind: "spores", accent: "rgba(160,210,255,0.12)" },
+  3: { top: [34, 50, 62], bottom: [11, 17, 23], kind: "waves", accent: "rgba(190,230,255,0.12)" },
+  4: { top: [24, 36, 52], bottom: [7, 11, 18], kind: "spores", accent: "rgba(150,200,255,0.14)" },
+  5: { top: [40, 48, 60], bottom: [13, 16, 21], kind: "waves", accent: "rgba(210,235,255,0.13)" }
+};
+const FLOOR_BG7 = {
+  1: { top: [34, 36, 54], bottom: [12, 12, 20], kind: "waves", accent: "rgba(200,210,255,0.12)" },
+  2: { top: [30, 32, 50], bottom: [10, 11, 18], kind: "spores", accent: "rgba(190,200,255,0.12)" },
+  3: { top: [38, 40, 58], bottom: [13, 14, 21], kind: "waves", accent: "rgba(215,225,255,0.12)" },
+  4: { top: [28, 30, 48], bottom: [9, 10, 17], kind: "spores", accent: "rgba(180,195,255,0.14)" },
+  5: { top: [44, 44, 62], bottom: [15, 15, 22], kind: "waves", accent: "rgba(230,235,255,0.13)" }
+};
+const BG_BY_DUN = { 1: FLOOR_BG, 2: FLOOR_BG2, 3: FLOOR_BG3, 4: FLOOR_BG4, 5: FLOOR_BG5, 6: FLOOR_BG6, 7: FLOOR_BG7 };
 /* 背景画（写実画、仕様書 v0.57）： 読み込めていれば薄く敷き、無ければ手続き描画にフォールバック */
 const BG_IMGS = {};
 function bgImageFor(part, floor) {
@@ -1628,7 +1907,7 @@ function openEvent(ev, key) {
     case "falls": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.mp = Math.min(maxMp(m), m.mp + 10); m.poison = false; } done("轟く滝。心身が洗われる。全員の HP +20・MP +10、毒が治った。\n（この場所では「水」を何度でも採取できます）"); break;
     case "pond": case "stream": {
       const fm = layerFishMat(L); const n = (ev.key === "pond" ? 1 + rnd(2) : 1) + gatherBonus();
-      const liquid = { 2:"樹液", 3:"風の雫", 4:"海藻" }[G.dungeon || 1];
+      const liquid = { 2:"樹液", 3:"風の雫", 4:"海藻", 5:"オアシスの雫", 6:"氷結の雫", 7:"月光の雫" }[G.dungeon || 1];
       let text;
       if (fm) { const got = gainGather(fm, n, L); text = "水辺で " + fm + " を " + got + " 個採取した。"; } else text = "水辺だが、めぼしい魚介はなかった。";
       if (liquid) { const got2 = gainGather(liquid, 1, L); if (got2) text += "\nあわせて " + liquid + " も採取した。"; }
@@ -1650,14 +1929,14 @@ function openEvent(ev, key) {
       modal(ev.name, text, img, [{ label:"閉じる", primary:true, fn:renderDungeon }]);
       break; }
     case "mushroom": {
-      const fixed = { 3:"星屑茸", 4:"深海茸" }[G.dungeon || 1];
+      const fixed = { 3:"星屑茸", 4:"深海茸", 5:"砂茸", 6:"氷茸", 7:"月茸" }[G.dungeon || 1];
       if (fixed) { const got = gainGather(fixed, 1 + rnd(3) + gatherBonus(), L); done("キノコの群生地。" + fixed + " を " + got + " 個採取した。"); break; }
       const mats = []; for (const m of curMons().filter(x => x.layer === L)) for (const p of m.parts) if (MAT_DEF[p.mat].cls === "茸・植物類") mats.push(p.mat);
       if (mats.length) { const mn = pick(mats); const got = gainGather(mn, 1 + rnd(3) + gatherBonus(), L); done("キノコの群生地。" + mn + " を " + got + " 個採取した。"); }
       else done("キノコの群生地。めぼしい茸はなかった。");
       break; }
     case "herb": {
-      const fruit = { 2:["大樹の実","大樹の実りの群生地"], 3:["雲の実","雲の実りの群生地"], 4:["潮の実","潮の実りの群生地"] }[G.dungeon || 1];
+      const fruit = { 2:["大樹の実","大樹の実りの群生地"], 3:["雲の実","雲の実りの群生地"], 4:["潮の実","潮の実りの群生地"], 5:["砂漠の実","砂漠の実りの群生地"], 6:["雪の実","雪の実りの群生地"], 7:["月の実","月の実りの群生地"] }[G.dungeon || 1];
       if (fruit) { const got = gainGather(fruit[0], 1 + rnd(3) + gatherBonus(), L); done(fruit[1] + "。" + fruit[0] + "を " + got + " 個採取した。"); }
       else { const got = gainGather("野草", 1 + rnd(3) + gatherBonus(), L); done("食べられる野草の群生地。野草を " + got + " 個採取した。（野草は生で食べられます：HP+10）"); }
       break; }
@@ -1685,6 +1964,39 @@ function openEvent(ev, key) {
       break; }
     case "abyssaltar": G.blessing = 60; done("深淵の大祭壇に祈りを捧げた。恵み（60歩の間、全スキルの経験値 +20%）を受けた。"); break;
     case "trenchthrone": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 30); m.mp = Math.min(maxMp(m), m.mp + 15); } done("海溝の玉座。深海の静寂と微かな光に包まれた。全員の HP +30・MP +15。"); break;
+    case "oasisspring": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("オアシスの大泉で休憩した。全員の HP +20・空腹 +10。"); break;
+    case "sandcorridor": { const ms = curMons().filter(m => m.layer === L); const t = pick(ms); for (const m of aliveMembers()) gainSkillXp(m, "観察", 15, "dungeon-log"); done("砂塵の大回廊。砂に埋もれたレリーフに " + t.name + " の姿が残り、弱点を看破した（" + t.parts.map(p => p.part).join("・") + "）。観察の経験値を得た。"); break; }
+    case "buriedtreasury": {
+      const mats = layerMats(L); let got = [];
+      const n = 2 + rnd(2);
+      for (let i = 0; i < n; i++) { const mn = pick(mats); if (addItem(mn, L)) got.push(mn); }
+      if (Math.random() < 0.3) { const rare = pick(curMons().filter(m => m.layer === L)).rare; if (addItem(rare, L)) got.push(rare + "（レア）"); }
+      done("埋没神殿の宝物庫を開けた！" + (got.length ? "\n" + got.join("、") + " を手に入れた。" : "\nしかし何も持てなかった（所持上限）。"));
+      break; }
+    case "tombdoor": G.blessing = 60; done("王墓の大扉の守護像に祈りを捧げた。恵み（60歩の間、全スキルの経験値 +20%）を受けた。"); break;
+    case "duskdining": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 30); m.mp = Math.min(maxMp(m), m.mp + 15); } done("黄昏の食卓跡。夕日の差す静けさに包まれた。全員の HP +30・MP +15。"); break;
+    case "glaciergate": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("氷河の大門のほとりで休憩した。全員の HP +20・空腹 +10。"); break;
+    case "iciclecorridor": { const ms = curMons().filter(m => m.layer === L); const t = pick(ms); for (const m of aliveMembers()) gainSkillXp(m, "観察", 15, "dungeon-log"); done("氷柱の大回廊。氷に封じられたレリーフに " + t.name + " の姿が残り、弱点を看破した（" + t.parts.map(p => p.part).join("・") + "）。観察の経験値を得た。"); break; }
+    case "frozentreasury": {
+      const mats = layerMats(L); let got = [];
+      const n = 2 + rnd(2);
+      for (let i = 0; i < n; i++) { const mn = pick(mats); if (addItem(mn, L)) got.push(mn); }
+      if (Math.random() < 0.3) { const rare = pick(curMons().filter(m => m.layer === L)).rare; if (addItem(rare, L)) got.push(rare + "（レア）"); }
+      done("凍湖の宝物庫を開けた！" + (got.length ? "\n" + got.join("、") + " を手に入れた。" : "\nしかし何も持てなかった（所持上限）。"));
+      break; }
+    case "crystaldoor": G.blessing = 60; done("氷晶の大扉の守護像に祈りを捧げた。恵み（60歩の間、全スキルの経験値 +20%）を受けた。"); break;
+    case "whitenightdining": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 30); m.mp = Math.min(maxMp(m), m.mp + 15); } done("白夜の食卓跡。淡い白夜の光に包まれた。全員の HP +30・MP +15。"); break;
+    case "moonlitgate": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("月光の大門のほとりで休憩した。全員の HP +20・空腹 +10。"); break;
+    case "castlegrandhall": { const ms = curMons().filter(m => m.layer === L); const t = pick(ms); for (const m of aliveMembers()) gainSkillXp(m, "観察", 15, "dungeon-log"); done("古城の大広間。壁の肖像画に " + t.name + " の姿が描かれ、弱点を看破した（" + t.parts.map(p => p.part).join("・") + "）。観察の経験値を得た。"); break; }
+    case "moonlittreasury": {
+      const mats = layerMats(L); let got = [];
+      const n = 2 + rnd(2);
+      for (let i = 0; i < n; i++) { const mn = pick(mats); if (addItem(mn, L)) got.push(mn); }
+      if (Math.random() < 0.3) { const rare = pick(curMons().filter(m => m.layer === L)).rare; if (addItem(rare, L)) got.push(rare + "（レア）"); }
+      done("月下の宝物庫を開けた！" + (got.length ? "\n" + got.join("、") + " を手に入れた。" : "\nしかし何も持てなかった（所持上限）。"));
+      break; }
+    case "mirrordoor": G.blessing = 60; done("鏡の大扉の守護像に祈りを捧げた。恵み（60歩の間、全スキルの経験値 +20%）を受けた。"); break;
+    case "moonlitdining": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 30); m.mp = Math.min(maxMp(m), m.mp + 15); } done("月夜の食卓跡。満月の光に包まれた。全員の HP +30・MP +15。"); break;
     case "lavafalls": { const got = gainGather("熱石", 1 + rnd(2), L); done("溶岩の滝。熱石を " + got + " 個採取した。"); break; }
     case "glowshroom": { const got = gainGather("光る茸", 1 + rnd(2), L); done("発光キノコの群生地。光る茸を " + got + " 個採取した。"); break; }
     case "jellylake": {
@@ -2092,7 +2404,7 @@ const THEMES = {
              chords: [[0,3,7],[6,10,13],[0,3,7],[-5,-1,2,7]],
              mel: [12,null,null,13,null,null,12,null,null,null,19,null,null,18,null,null, 12,null,null,13,null,null,12,null,null,null,25,null,null,24,null,null, 12,null,null,13,null,null,12,null,null,null,19,null,null,22,null,null, 26,null,null,25,null,null,22,null,null,19,null,null,null,null,null,null] }
 };
-const DUNGEON_ROOTS = { 1: 110.00, 2: 98.00, 3: 87.31, 4: 82.41 };
+const DUNGEON_ROOTS = { 1: 110.00, 2: 98.00, 3: 87.31, 4: 82.41, 5: 73.42, 6: 65.41, 7: 61.74 };
 function themeRoot(th) { return curTheme === "dungeon" ? (DUNGEON_ROOTS[(typeof G !== "undefined" && G && G.dungeon) || 1] || th.root) : th.root; }
 /* ===== 効果音（Web Audio合成。BGMと音声基盤を共有し、オン/オフはBGMとは独立） ===== */
 let sfxGain = null;
@@ -2254,6 +2566,9 @@ function init() {
     ];
     if (part3Unlocked()) opts.push({ label:"天空の遺跡（雲海の参道〜天空の食卓）", fn:() => { G.dungeon = 3; saveGame(); enterLayer(1, true); } });
     if (part4Unlocked()) opts.push({ label:"深海の神殿（潮だまりの参道〜海溝の玉座）", fn:() => { G.dungeon = 4; saveGame(); enterLayer(1, true); } });
+    if (part5Unlocked()) opts.push({ label:"黄昏の砂海（オアシスの参道〜砂海の食卓）", fn:() => { G.dungeon = 5; saveGame(); enterLayer(1, true); } });
+    if (part6Unlocked()) opts.push({ label:"氷結の洞窟（凍てつく参道〜氷結の食卓）", fn:() => { G.dungeon = 6; saveGame(); enterLayer(1, true); } });
+    if (part7Unlocked()) opts.push({ label:"月夜の古城（月光の参道〜月夜の食卓）", fn:() => { G.dungeon = 7; saveGame(); enterLayer(1, true); } });
     opts[opts.length - 1].primary = true;
     opts.push({ label:"やめる", fn:renderBase });
     modal("出発", "どのダンジョンに潜りますか？", null, opts);
