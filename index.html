@@ -89,12 +89,12 @@
   .screen input, .screen textarea { -webkit-user-select: text; user-select: text; }
   .btn, .alloc-row button { touch-action: manipulation; }
   /* 「〜が現れた！」の重ね表示（モンスター画像の左下に斜め、劇画フォント） */
-  .appear-text { display: none; position: absolute; left: 10px; bottom: 14px; max-width: 92%; font-family: "Reggae One", "Hiragino Kaku Gothic ProN", sans-serif; font-size: 27px; line-height: 1.25; color: #fff; -webkit-text-stroke: 1.5px #000; text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; transform: rotate(-7deg); transform-origin: left bottom; pointer-events: none; }
+  .appear-text { display: none; position: absolute; left: 50%; bottom: 14px; width: 96%; max-width: 96%; text-align: center; font-family: "Reggae One", "Hiragino Kaku Gothic ProN", sans-serif; font-size: 27px; line-height: 1.25; color: #fff; -webkit-text-stroke: 1.5px #000; text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; transform: translateX(-50%) rotate(-7deg); transform-origin: center bottom; pointer-events: none; }
   .appear-text.show { display: block; animation: appear-pop 0.35s ease-out; }
   /* 縦向き固定（横向きでは案内を表示して操作を止める） */
   #rotate-overlay { display: none; position: fixed; inset: 0; background: #000; color: #eee; z-index: 200; align-items: center; justify-content: center; text-align: center; font-size: 18px; line-height: 1.9; padding: 24px; }
   @media (orientation: landscape) and (max-height: 540px) { #rotate-overlay { display: flex; } }
-  @keyframes appear-pop { 0% { transform: rotate(-7deg) scale(2.1); opacity: 0; } 60% { opacity: 1; } 100% { transform: rotate(-7deg) scale(1); opacity: 1; } }
+  @keyframes appear-pop { 0% { transform: translateX(-50%) rotate(-7deg) scale(2.1); opacity: 0; } 60% { opacity: 1; } 100% { transform: translateX(-50%) rotate(-7deg) scale(1); opacity: 1; } }
   #create-name { width: 100%; padding: 10px; font-size: 16px; background: #111; color: #eee; border: 1px solid #888; border-radius: 6px; }
   .alloc-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
   .alloc-row .an { flex: 1; font-size: 15px; }
@@ -1712,7 +1712,7 @@ function startBattle() {
   bgmSet(def.id === boss.id ? "boss" : "battle");
   $("battle-img").src = "assets/monsters/" + def.img + ".jpg";
   $("monster-wrap").classList.remove("defeated");
-  const ap = $("appear-text"); ap.textContent = def.name + " が現れた！"; ap.classList.remove("show"); void ap.offsetWidth; ap.classList.add("show");
+  const ap = $("appear-text"); const apText = def.name + " が現れた！"; ap.textContent = apText; ap.style.fontSize = (apText.length <= 12 ? 27 : apText.length <= 15 ? 23 : apText.length <= 18 ? 20 : 17) + "px"; ap.classList.remove("show"); void ap.offsetWidth; ap.classList.add("show");
   $("battle-log").innerHTML = "";
   logLine("battle-log", def.name + "（HP " + def.hp + "）との戦闘開始！", "");
   if (BTL.preemptive) { logLine("battle-log", "先制攻撃のチャンス！このターンは敵は行動しない。", "good"); for (const m of aliveMembers()) gainSkillXp(m, "隠密", 3, "battle-log"); }
