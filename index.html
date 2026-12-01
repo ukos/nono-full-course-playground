@@ -21,6 +21,8 @@
   h1, h2, h3 { font-weight: 600; }
   .screen { display: none; }
   .screen.active { display: block; }
+  #screen-title { position: relative; min-height: calc(100dvh - 16px); }
+  .version-label { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 12px; color: #777; }
   .btn { display: block; width: 100%; padding: 12px 14px; margin: 6px 0; background: #111; color: #eee;
          border: 1px solid #888; border-radius: 6px; font-size: 16px; text-align: left; white-space: nowrap;
          overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
@@ -114,6 +116,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
+  <div class="version-label">v0.78</div>
 </div>
 
 <!-- 街画面 -->
