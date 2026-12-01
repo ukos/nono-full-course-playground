@@ -11,6 +11,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FULL COURSE">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: #000; color: #eee; font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
@@ -84,6 +87,10 @@
   .screen, #modal-bg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   .screen input, .screen textarea { -webkit-user-select: text; user-select: text; }
   .btn, .alloc-row button { touch-action: manipulation; }
+  /* 「〜が現れた！」の重ね表示（モンスター画像の左下に斜め、劇画フォント） */
+  .appear-text { display: none; position: absolute; left: 10px; bottom: 14px; max-width: 92%; font-family: "Dela Gothic One", "Hiragino Kaku Gothic ProN", sans-serif; font-size: 27px; line-height: 1.25; color: #fff; -webkit-text-stroke: 1.5px #000; text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; transform: rotate(-7deg); transform-origin: left bottom; pointer-events: none; }
+  .appear-text.show { display: block; animation: appear-pop 0.35s ease-out; }
+  @keyframes appear-pop { 0% { transform: rotate(-7deg) scale(2.1); opacity: 0; } 60% { opacity: 1; } 100% { transform: rotate(-7deg) scale(1); opacity: 1; } }
   #create-name { width: 100%; padding: 10px; font-size: 16px; background: #111; color: #eee; border: 1px solid #888; border-radius: 6px; }
   .alloc-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
   .alloc-row .an { flex: 1; font-size: 15px; }
@@ -178,6 +185,7 @@
   <div class="monster-wrap" id="monster-wrap">
     <img class="monster-img" id="battle-img" src="" alt="">
     <div class="x-overlay"><div class="x-bar b1"></div><div class="x-bar b2"></div></div>
+    <div class="appear-text" id="appear-text"></div>
   </div>
   <div class="status-line" id="battle-monster"></div>
   <div id="battle-ui"></div>
@@ -1726,6 +1734,7 @@ function startBattle() {
   bgmSet(def.id === boss.id ? "boss" : "battle");
   $("battle-img").src = "assets/monsters/" + def.img + ".jpg";
   $("monster-wrap").classList.remove("defeated");
+  const ap = $("appear-text"); ap.textContent = def.name + " が現れた！"; ap.classList.remove("show"); void ap.offsetWidth; ap.classList.add("show");
   $("battle-log").innerHTML = "";
   logLine("battle-log", def.name + "（HP " + def.hp + "）との戦闘開始！", "");
   if (BTL.preemptive) { logLine("battle-log", "先制攻撃のチャンス！このターンは敵は行動しない。", "good"); for (const m of aliveMembers()) gainSkillXp(m, "隠密", 3, "battle-log"); }
@@ -2040,6 +2049,7 @@ function victory() {
   const mon = BTL.mon;
   G.kills[mon.id] = (G.kills[mon.id] || 0) + 1;
   logLine("battle-log", mon.name + " を倒した！", "good");
+  $("appear-text").classList.remove("show");
   $("monster-wrap").classList.add("defeated");
   const drop = rollDrop(G.dungeon || 1, mon.id === floorBoss(G.dungeon || 1, DUN.layer).id);
   if (drop) { G.gear.push(drop); logLine("battle-log", mon.name + " は装備品「" + gearName(drop) + "」を落とした！（ステータス画面で装備できます）", "gold"); }
