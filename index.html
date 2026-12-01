@@ -52,6 +52,34 @@
   .muted { color: #888; font-size: 12px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .grid2 .btn { text-align: center; }
+  .strip-wrap { display: flex; gap: 6px; align-items: stretch; margin: 6px 0; }
+  .member-strip { display: flex; gap: 6px; flex: 1; }
+  .mini-card { flex: 1; border: 1px solid #444; border-radius: 6px; padding: 5px 7px; background: #0d0d0d; min-width: 0; }
+  .mini-card .nm { font-size: 13px; color: #fff; font-weight: bold; }
+  .mini-card .mc-line1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: #ccc; }
+  .mini-card .mc-line2 { font-size: 11px; color: #bbb; white-space: nowrap; overflow: hidden; }
+  .mini-card.down { opacity: 0.55; }
+  .strip-next { width: 34px; flex: none; text-align: center; }
+  .grid-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .grid-cmds { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .grid-parts .btn, .grid-cmds .btn { text-align: center; }
+  .move-pad { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; align-items: center; }
+  .move-btns { display: grid; grid-template-rows: 1fr 1fr; gap: 6px; height: 104px; }
+  .move-btns .btn { text-align: center; }
+  .stick { position: relative; width: 104px; height: 104px; margin: 0 auto; border: 1px solid #666; border-radius: 50%; background: #111; touch-action: none; }
+  .stick-knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: #333; border: 1px solid #999; pointer-events: none; }
+  .st-a { position: absolute; color: #777; font-size: 11px; pointer-events: none; }
+  .st-a.up { top: 3px; left: 50%; transform: translateX(-50%); }
+  .st-a.down { bottom: 3px; left: 50%; transform: translateX(-50%); }
+  .st-a.left { left: 5px; top: 50%; transform: translateY(-50%); }
+  .st-a.right { right: 5px; top: 50%; transform: translateY(-50%); }
+  .monster-wrap { position: relative; }
+  .monster-wrap.defeated img.monster-img { filter: grayscale(1) brightness(0.5); }
+  .x-overlay { position: absolute; inset: 0; display: none; }
+  .monster-wrap.defeated .x-overlay { display: block; }
+  .x-bar { position: absolute; left: 50%; top: 50%; width: 72%; height: 10px; margin: -5px 0 0 -36%; background: #ff2a2a; border-radius: 5px; box-shadow: 0 0 6px rgba(0,0,0,0.7); }
+  .x-bar.b1 { transform: rotate(38deg); }
+  .x-bar.b2 { transform: rotate(-38deg); }
   #create-name { width: 100%; padding: 10px; font-size: 16px; background: #111; color: #eee; border: 1px solid #888; border-radius: 6px; }
   .alloc-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
   .alloc-row .an { flex: 1; font-size: 15px; }
@@ -116,6 +144,7 @@
 <!-- ダンジョン画面 -->
 <div id="screen-dungeon" class="screen">
   <div class="hud"><span id="hud-layer"></span><span id="hud-pos"></span><span id="hud-day"></span></div>
+  <div id="dungeon-members"></div>
   <div class="view-wrap">
     <canvas id="view" width="480" height="360"></canvas>
     <canvas id="minimap" width="120" height="120"></canvas>
@@ -124,8 +153,13 @@
   <div class="grid2">
     <button class="btn" id="btn-turn-left">◀ 左を向く</button>
     <button class="btn" id="btn-turn-right">右を向く ▶</button>
-    <button class="btn" id="btn-forward">▲ 前進</button>
-    <button class="btn" id="btn-back">▼ 後退</button>
+  </div>
+  <div class="move-pad">
+    <div class="stick" id="stick"><span class="st-a up">▲</span><span class="st-a down">▼</span><span class="st-a left">◀</span><span class="st-a right">▶</span><div class="stick-knob" id="stick-knob"></div></div>
+    <div class="move-btns">
+      <button class="btn" id="btn-forward">▲ 前進</button>
+      <button class="btn" id="btn-back">▼ 後退</button>
+    </div>
   </div>
   <button class="btn" id="btn-camp-cook" style="display:none;">キャンプ調理</button>
   <button class="btn" id="btn-get-water" style="display:none;">水を採取する</button>
@@ -136,10 +170,12 @@
 
 <!-- 戦闘画面 -->
 <div id="screen-battle" class="screen">
-  <h2 id="battle-title">戦闘</h2>
-  <img class="monster-img" id="battle-img" src="" alt="">
-  <div class="status-line" id="battle-monster"></div>
   <div id="battle-members"></div>
+  <div class="monster-wrap" id="monster-wrap">
+    <img class="monster-img" id="battle-img" src="" alt="">
+    <div class="x-overlay"><div class="x-bar b1"></div><div class="x-bar b2"></div></div>
+  </div>
+  <div class="status-line" id="battle-monster"></div>
   <div id="battle-ui"></div>
   <div class="panel"><div class="log" id="battle-log"></div></div>
 </div>
@@ -787,23 +823,38 @@ function titleText(m) {
 
 /* ================= 拠点 ================= */
 let listReturn = "screen-base";
-function memberCard(m) {
-  const div = document.createElement("div"); div.className = "member-card";
-  const weak = m.hunger <= 30 ? "（弱体化）" : "";
-  div.innerHTML = "<span class='nm'>" + m.name + "</span> <span class='muted'>" + titleText(m) + " / 冒険者Lv" + m.advLv + (m.poison ? " / 毒" : "") + "</span>" +
-    "<div class='bar hp-bar'><div style='width:" + (m.hp / maxHp(m) * 100) + "%'></div></div>" +
-    "<div class='status-line'>HP " + m.hp + "/" + maxHp(m) + "　MP " + m.mp + "/" + maxMp(m) + "</div>" +
-    "<div class='bar hg-bar'><div style='width:" + m.hunger + "%'></div></div>" +
-    "<div class='status-line'>空腹 " + m.hunger + weak + "</div>";
+/* メンバーステータス（バーなし・2段表示・3人横並び、4人目以降は▶で送る） */
+const stripPage = {};
+function miniCard(m) {
+  const div = document.createElement("div"); div.className = "mini-card" + (m.hp <= 0 ? " down" : "");
+  const weak = m.hunger <= 30 ? " 弱" : "";
+  div.innerHTML = "<div class='mc-line1'><span class='nm'>" + m.name + "</span> " + titleText(m) + " Lv" + m.advLv + (m.poison ? " 毒" : "") + "</div>" +
+    "<div class='mc-line2'>HP " + m.hp + "/" + maxHp(m) + " MP " + m.mp + "/" + maxMp(m) + " 空腹 " + m.hunger + weak + "</div>";
   return div;
+}
+function memberStrip(containerId, pageKey) {
+  const box = $(containerId); if (!box) return;
+  box.innerHTML = "";
+  const pages = Math.max(1, Math.ceil(G.party.length / 3));
+  if ((stripPage[pageKey] || 0) >= pages) stripPage[pageKey] = 0;
+  const page = stripPage[pageKey] || 0;
+  const wrap = document.createElement("div"); wrap.className = "strip-wrap";
+  const row = document.createElement("div"); row.className = "member-strip";
+  for (const m of G.party.slice(page * 3, page * 3 + 3)) row.appendChild(miniCard(m));
+  wrap.appendChild(row);
+  if (pages > 1) {
+    const b = document.createElement("button"); b.className = "btn strip-next"; b.textContent = "▶";
+    b.onclick = () => { stripPage[pageKey] = (page + 1) % pages; memberStrip(containerId, pageKey); };
+    wrap.appendChild(b);
+  }
+  box.appendChild(wrap);
 }
 function renderBase() {
   bgmSet("town");
   showScreen("screen-base");
   const starN = rs => G.cookedRecipes.filter(id => rs.find(r => r.id === id && r.star)).length;
   $("base-status").textContent = G.day + "日目　所持金 " + G.gold + "G　所持素材 " + G.inv.length + "個（" + invWeight().toFixed(1) + "kg / " + carryCap() + "kg）　到達：第" + G.deepest + "層" + (G.deepest2 ? "・大樹 第" + G.deepest2 + "層" : "") + (G.deepest3 ? "・天空 第" + G.deepest3 + "層" : "") + (G.deepest4 ? "・深海 第" + G.deepest4 + "層" : "") + "　フルコース " + starN(RECIPES) + "/5" + (part2Unlocked() ? "・大樹 " + starN(RECIPES2) + "/5" : "") + (part3Unlocked() ? "・天空 " + starN(RECIPES3) + "/5" : "") + (part4Unlocked() ? "・深海 " + starN(RECIPES4) + "/5" : "");
-  const box = $("base-members"); box.innerHTML = "";
-  for (const m of G.party) box.appendChild(memberCard(m));
+  memberStrip("base-members", "base");
 }
 /* 汎用リスト画面 */
 function openList(title, statusText, buildFn, ret) {
@@ -1278,6 +1329,7 @@ function renderDungeon() {
   $("hud-layer").textContent = (DUNGEON_SHORT[G.dungeon || 1] || "") + "第" + DUN.layer + "層 " + layerNames()[DUN.layer];
   $("hud-pos").textContent = "(" + DUN.x + "," + DUN.y + ") " + DIR_NAMES[DUN.dir] + "向き";
   $("hud-day").textContent = G.day + "日目　" + G.gold + "G";
+  memberStrip("dungeon-members", "dungeon");
   const st = aliveMembers().map(m => m.name + " HP" + m.hp + "/空腹" + m.hunger).join("　");
   $("dungeon-status").textContent = st + "　素材 " + invWeight().toFixed(1) + "kg";
   const key = DUN.x + "," + DUN.y;
@@ -1461,12 +1513,42 @@ function checkMapPickup() {
     [{ label:"探索に戻る", primary:true, fn:() => { showScreen("screen-dungeon"); renderDungeon(); } }]);
   return true;
 }
-function stepForward(sign) {
+function stepVec(dx, dy) {
   if (!DUN) return;
-  const d = DIRS[DUN.dir];
-  const nx = DUN.x + d[0] * sign, ny = DUN.y + d[1] * sign;
+  const nx = DUN.x + dx, ny = DUN.y + dy;
   if (cellAt(nx, ny) === 1) { logLine("dungeon-log", "壁がある。", ""); return; }
   DUN.x = nx; DUN.y = ny; onStep();
+}
+function stepForward(sign) { const d = DIRS[DUN.dir]; stepVec(d[0] * sign, d[1] * sign); }
+/* 平行移動: sign=1 で左、-1 で右（向きは変わらない） */
+function stepStrafe(sign) { const d = DIRS[DUN.dir]; stepVec(d[1] * sign, -d[0] * sign); }
+/* スティック（ドラッグ／長押しで前後左右へ連続移動） */
+let stickDir = null, stickTimer = null;
+function stickApply() {
+  if (!stickDir || !DUN || BTL) return;
+  if (stickDir === "U") stepForward(1);
+  else if (stickDir === "D") stepForward(-1);
+  else if (stickDir === "L") stepStrafe(1);
+  else if (stickDir === "R") stepStrafe(-1);
+}
+function setupStick() {
+  const el = $("stick"), knob = $("stick-knob");
+  if (!el || !knob || !el.addEventListener || el._wired) return;
+  el._wired = true;
+  let pid = null;
+  const setKnob = (dx, dy) => { knob.style.transform = "translate(" + dx + "px," + dy + "px)"; };
+  const update = e => {
+    const r = el.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    setKnob(Math.max(-26, Math.min(26, dx)), Math.max(-26, Math.min(26, dy)));
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    stickDir = Math.max(ax, ay) < 14 ? null : (ax > ay ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U"));
+  };
+  el.addEventListener("pointerdown", e => { pid = e.pointerId; if (el.setPointerCapture) el.setPointerCapture(pid); update(e); stickApply(); if (stickTimer) clearInterval(stickTimer); stickTimer = setInterval(stickApply, 230); if (e.preventDefault) e.preventDefault(); });
+  el.addEventListener("pointermove", e => { if (pid !== null && e.pointerId === pid) update(e); });
+  const end = e => { if (e.pointerId !== pid) return; pid = null; stickDir = null; setKnob(0, 0); if (stickTimer) { clearInterval(stickTimer); stickTimer = null; } };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
 }
 function onStep() {
   G.steps++;
@@ -1639,7 +1721,7 @@ function startBattle() {
   showScreen("screen-battle");
   bgmSet(def.id === boss.id ? "boss" : "battle");
   $("battle-img").src = "assets/monsters/" + def.img + ".jpg";
-  $("battle-title").textContent = def.name + " が現れた！";
+  $("monster-wrap").classList.remove("defeated");
   $("battle-log").innerHTML = "";
   logLine("battle-log", def.name + "（HP " + def.hp + "）との戦闘開始！", "");
   if (BTL.preemptive) { logLine("battle-log", "先制攻撃のチャンス！このターンは敵は行動しない。", "good"); for (const m of aliveMembers()) gainSkillXp(m, "隠密", 3, "battle-log"); }
@@ -1650,20 +1732,21 @@ function renderBattle() {
   if (!BTL) return;
   $("battle-monster").textContent = BTL.mon.name + "　HP " + Math.max(0, BTL.hp) + "/" + BTL.maxHp +
     (BTL.eSeal > 0 ? "　封じ込め中" : "") + (BTL.eConfuse > 0 ? "　混乱" : "") + (BTL.eCharm > 0 ? "　魅了" : "") + (BTL.summon ? "　召喚：" + BTL.summon.name + " HP" + BTL.summon.hp : "");
-  const bm = $("battle-members"); bm.innerHTML = "";
-  for (const m of G.party) bm.appendChild(memberCard(m));
+  memberStrip("battle-members", "battle");
   const ui = $("battle-ui"); ui.innerHTML = "";
   if (BTL.over) return;
   const h = document.createElement("h3"); h.textContent = "狙う部位（パーティ共通）"; ui.appendChild(h);
+  const tg = document.createElement("div"); tg.className = "grid-parts"; ui.appendChild(tg);
   BTL.mon.parts.forEach((p, i) => {
     const b = document.createElement("button"); b.className = "btn" + (BTL.target === i ? " primary" : "");
     b.textContent = p.part + " → " + p.mat + (i > 0 ? "（命中 −" + (i * 5) + "%）" : "");
-    b.onclick = () => { BTL.target = i; renderBattle(); }; ui.appendChild(b);
+    b.onclick = () => { BTL.target = i; renderBattle(); }; tg.appendChild(b);
   });
   const actor = aliveMembers()[BTL.cmdIdx];
   if (!actor) { execRound(); return; }
   const h2 = document.createElement("h3"); h2.textContent = actor.name + " の行動（MP " + actor.mp + "）"; ui.appendChild(h2);
-  const addBtn = (label, fn, dis) => { const b = document.createElement("button"); b.className = "btn"; b.textContent = label; b.disabled = !!dis; b.onclick = fn; ui.appendChild(b); };
+  const cg = document.createElement("div"); cg.className = "grid-cmds"; ui.appendChild(cg);
+  const addBtn = (label, fn, dis) => { const b = document.createElement("button"); b.className = "btn"; b.textContent = label; b.disabled = !!dis; b.onclick = fn; cg.appendChild(b); };
   addBtn("剣で攻撃", () => pushCmd(actor, { kind:"sword" }));
   addBtn("弓で攻撃", () => pushCmd(actor, { kind:"bow" }));
   addBtn("魔法", () => renderMagicMenu(actor));
@@ -1953,6 +2036,7 @@ function victory() {
   const mon = BTL.mon;
   G.kills[mon.id] = (G.kills[mon.id] || 0) + 1;
   logLine("battle-log", mon.name + " を倒した！", "good");
+  $("monster-wrap").classList.add("defeated");
   const drop = rollDrop(G.dungeon || 1, mon.id === floorBoss(G.dungeon || 1, DUN.layer).id);
   if (drop) { G.gear.push(drop); logLine("battle-log", mon.name + " は装備品「" + gearName(drop) + "」を落とした！（ステータス画面で装備できます）", "gold"); }
   if (mon.id === floorBoss(G.dungeon || 1, DUN.layer).id) {
@@ -1971,7 +2055,7 @@ function victory() {
   }
   renderBattleMembersOnly();
 }
-function renderBattleMembersOnly() { const bm = $("battle-members"); bm.innerHTML = ""; for (const m of G.party) bm.appendChild(memberCard(m)); }
+function renderBattleMembersOnly() { memberStrip("battle-members", "battle"); }
 /* ================= BGM（FM音源・多重レイヤー、Web Audio合成） =================
    パッド（2層デチューンFM＋サブ）／FMベース／FMリード／アルペジオ／ドラムの多重音。
    曲は4小節ループで、小節の区切りでテーマを切り替える。 */
@@ -2153,6 +2237,7 @@ function init() {
   $("btn-status-base").onclick = () => openStatus("screen-base");
   $("btn-to-title").onclick = () => { bgmSet("title"); showScreen("screen-title"); };
   if (document.addEventListener) document.addEventListener("pointerdown", () => bgmInit());
+  setupStick();
   const syncBgmLabels = () => { const t = "BGM：" + (bgmOn ? "オン" : "オフ"); if ($("btn-bgm")) $("btn-bgm").textContent = t; if ($("btn-bgm-base")) $("btn-bgm-base").textContent = t; };
   if ($("btn-bgm")) $("btn-bgm").onclick = () => { bgmToggle(); syncBgmLabels(); };
   if ($("btn-bgm-base")) $("btn-bgm-base").onclick = () => { bgmToggle(); syncBgmLabels(); };
