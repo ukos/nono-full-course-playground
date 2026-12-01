@@ -1872,12 +1872,13 @@ function execAction(a, c) {
   if (c.kind === "sword" || c.kind === "bow") {
     const skill = c.kind === "sword" ? "剣" : "弓";
     if (Math.random() * 100 < hitChance(a, skill)) {
+      if (c.kind === "sword") sfxSlash(); else sfxBow();
       const dmg = physDamage(a, skill, c.kind === "sword" ? 10 : 9);
       const elems = a.holyUntil && a.holyUntil >= G.steps ? ["光"] : ["通常"];
       logLine("battle-log", a.name + " の " + skill + "攻撃（" + mon.parts[BTL.target].part + "狙い）！" + dmg + " ダメージ", "");
       damageMonster(dmg, elems);
       gainSkillXp(a, skill, 10, "battle-log"); gainSkillXp(a, "観察", 4, "battle-log");
-    } else logLine("battle-log", a.name + " の " + skill + "攻撃は外れた", "");
+    } else { sfxMiss(); logLine("battle-log", a.name + " の " + skill + "攻撃は外れた", ""); }
     return;
   }
   if (c.kind === "defend") { a.defending = true; logLine("battle-log", a.name + " は防御した", ""); return; }
@@ -1900,6 +1901,7 @@ function execAction(a, c) {
     const u = UPPER_OF[c.name]; const lv = a.magic[c.name].lv; const cost = 15 + (lv - 6) * 3;
     if (a.mp < cost) { logLine("battle-log", a.name + " は MP が足りない", "bad"); return; }
     a.mp -= cost; gainSkillXp(a, c.name, 10, "battle-log");
+    sfxMagic(u[1]);
     const pow = 52 + (lv - 5) * 18;
     const dmg = magicDamage(pow, lv, false);
     logLine("battle-log", a.name + " の " + c.name + "！" + dmg + " ダメージ", "gold");
@@ -1910,6 +1912,7 @@ function execAction(a, c) {
     const t = c.tech; const cost = (t.attr === "光" || t.attr === "闇") ? 8 : t.attr === "重力" ? 20 : 12;
     if (a.mp < cost) { logLine("battle-log", a.name + " は MP が足りない", "bad"); return; }
     a.mp -= cost; gainSkillXp(a, t.attr, 10, "battle-log");
+    sfxMagic(t.attr);
     castLineage(a, t);
     return;
   }
@@ -1920,12 +1923,14 @@ function castSpell(a, s) {
   if (s.type === "単" || s.type === "全") {
     const ignore = ["空間裂断","虚無"].includes(s.name);
     const dmg = magicDamage(powRow[s.lv - 1], lv, ignore);
+    sfxMagic(s.attr);
     logLine("battle-log", a.name + " の " + s.name + "！" + dmg + " ダメージ", "");
     damageMonster(dmg, [s.attr]);
     if (s.name === "吸命") { const h = Math.floor(dmg / 2); a.hp = Math.min(maxHp(a), a.hp + h); logLine("battle-log", a.name + " は命を吸い取った（HP +" + h + "）", "good"); }
     return;
   }
   if (s.type === "回単") {
+    sfxHeal();
     if (s.name === "復活") {
       const dead = G.party.find(m => m.hp <= 0);
       if (dead) { dead.hp = Math.floor(maxHp(dead) / 2); logLine("battle-log", dead.name + " が復活した！", "good"); return; }
@@ -1937,12 +1942,14 @@ function castSpell(a, s) {
     return;
   }
   if (s.type === "回全") {
+    sfxHeal();
     const heal = Math.round(POW["回全"][s.lv - 1] * (1 + (lv - 1) * 0.1));
     for (const m of aliveMembers()) m.hp = Math.min(maxHp(m), m.hp + heal);
     logLine("battle-log", a.name + " の " + s.name + "！全員の HP +" + heal, "good");
     return;
   }
   if (s.type === "状") {
+    sfxMagic(s.attr);
     if (Math.random() < 0.75) {
       if (s.name === "流砂" || s.name === "影縛り") { BTL.eSeal = 3; logLine("battle-log", s.name + "！敵を拘束した", "good"); }
       else if (s.name === "魂支配") { BTL.eCharm = 3; logLine("battle-log", s.name + "！敵を魅了した", "good"); }
@@ -2019,7 +2026,7 @@ function enemyTurn() {
   const targets = aliveMembers(); if (!targets.length) return;
   const t = pick(targets);
   let hit = 82; if (BTL.buffs["浮遊"] > 0) hit -= 20;
-  if (Math.random() * 100 >= hit) { logLine("battle-log", BTL.mon.name + " の攻撃は " + t.name + " に当たらなかった", ""); return; }
+  if (Math.random() * 100 >= hit) { sfxMiss(); logLine("battle-log", BTL.mon.name + " の攻撃は " + t.name + " に当たらなかった", ""); return; }
   let dmg = BTL.mon.atk - baseDef(t) - equipDef(t);
   if (t.hunger <= 30) dmg = Math.round(dmg * 1.1);
   if (BTL.buffs["防御"] > 0 || (G.buffs && G.buffs["防御"] > 0)) dmg *= 0.8;
@@ -2027,6 +2034,7 @@ function enemyTurn() {
   dmg = Math.max(1, Math.round(dmg));
   if (t.shield > 0) { const absorbed = Math.min(t.shield, dmg); t.shield -= absorbed; dmg -= absorbed; logLine("battle-log", "聖壁が " + absorbed + " ダメージを肩代わりした", "good"); }
   t.hp = Math.max(0, t.hp - dmg);
+  sfxThud();
   logLine("battle-log", BTL.mon.name + " の攻撃！" + t.name + " に " + dmg + " ダメージ", "bad");
   if (BTL.mon.layer >= 4 && Math.random() < 0.2 && t.hp > 0) { t.poison = true; logLine("battle-log", t.name + " は毒を受けた！", "bad"); }
   if (t.hp <= 0) logLine("battle-log", t.name + " は倒れた！", "bad");
@@ -2083,6 +2091,34 @@ const THEMES = {
 };
 const DUNGEON_ROOTS = { 1: 110.00, 2: 98.00, 3: 87.31, 4: 82.41 };
 function themeRoot(th) { return curTheme === "dungeon" ? (DUNGEON_ROOTS[(typeof G !== "undefined" && G && G.dungeon) || 1] || th.root) : th.root; }
+/* ===== 効果音（Web Audio合成。BGMと音声基盤を共有し、オン/オフはBGMとは独立） ===== */
+let sfxGain = null;
+function sfxReady() {
+  bgmInit();
+  if (!AC) return false;
+  if (!sfxGain) { try { sfxGain = AC.createGain(); sfxGain.gain.value = 0.55; sfxGain.connect(AC.destination); } catch (e) { return false; } }
+  if (AC.state === "suspended") AC.resume();
+  return true;
+}
+function sfxNoise(t0, dur, f0, f1, vol, type, q) {
+  const src = AC.createBufferSource(); src.buffer = noiseBuf;
+  const fl = AC.createBiquadFilter(); fl.type = type || "bandpass"; fl.Q.value = q || 1;
+  fl.frequency.setValueAtTime(f0, t0); fl.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + dur);
+  const g = AC.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  src.connect(fl); fl.connect(g); g.connect(sfxGain); src.start(t0); src.stop(t0 + dur + 0.02);
+}
+function sfxTone(t0, dur, f0, f1, vol, type) {
+  const o = AC.createOscillator(); o.type = type || "sine";
+  o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur);
+  const g = AC.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g); g.connect(sfxGain); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function sfxSlash() { if (!sfxReady()) return; const t = AC.currentTime; sfxNoise(t, 0.13, 3400, 320, 0.85, "bandpass", 0.8); sfxTone(t, 0.1, 190, 60, 0.35); }
+function sfxBow() { if (!sfxReady()) return; const t = AC.currentTime; sfxNoise(t, 0.09, 900, 2600, 0.4, "bandpass", 1.2); sfxTone(t + 0.07, 0.09, 150, 55, 0.5); sfxNoise(t + 0.07, 0.06, 500, 200, 0.4, "lowpass", 0.7); }
+function sfxMagic(attr) { if (!sfxReady()) return; const t = AC.currentTime; const base = { "火": 160, "水": 520, "風": 700, "土": 110, "光": 880, "闇": 90 }[attr] || 300; sfxTone(t, 0.22, base * 2, base, 0.38, "sawtooth"); sfxNoise(t, 0.18, base * 4, base, 0.28, "bandpass", 1); }
+function sfxHeal() { if (!sfxReady()) return; const t = AC.currentTime; sfxTone(t, 0.18, 660, 660, 0.22); sfxTone(t + 0.09, 0.26, 880, 880, 0.22); }
+function sfxThud() { if (!sfxReady()) return; const t = AC.currentTime; sfxTone(t, 0.14, 130, 45, 0.6); sfxNoise(t, 0.08, 400, 120, 0.35, "lowpass", 0.7); }
+function sfxMiss() { if (!sfxReady()) return; const t = AC.currentTime; sfxNoise(t, 0.08, 1000, 2400, 0.2, "bandpass", 1.4); }
 function bgmInit() {
   if (AC) { if (AC.state === "suspended") AC.resume(); return; }
   const Ctx = (typeof window !== "undefined") && (window.AudioContext || window.webkitAudioContext);
