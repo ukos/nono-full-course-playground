@@ -127,7 +127,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v0.97</div>
+  <div class="version-label">v0.98</div>
 </div>
 
 <!-- 街画面 -->
@@ -2756,7 +2756,21 @@ function useStairs() {
 }
 function init() {
   if (!localStorage.getItem(SAVE_KEY)) $("btn-continue").disabled = true;
-  $("btn-new").onclick = () => { newGame(); startCreateFlow(3, () => { renderBase(); modal("FULL COURSE", "街に着いた。まずは3人のパーティで出発だ。\nダンジョンに潜り、素材を狩って調理し、伝説のフルコース（★5品）を完成させよう。素材を売れば資金になり、ギルドで仲間を増やせる。", "assets/logo.jpg", [{ label:"冒険開始", primary:true, fn:renderBase }]); }); };
+  /* セーブがあるときの「はじめから」は3回確認する（v0.98） */
+  const confirmNewGame = (n, go) => {
+    if (n > 3) { go(); return; }
+    const msgs = [
+      "セーブデータがあります。\nはじめからにすると、今のセーブデータ（パーティ・素材・レシピ・聖剣など）はすべて消えます。",
+      "本当に消してよいですか？\n消したセーブデータは元に戻せません。",
+      "最後の確認です。\nセーブデータを消して、はじめから始めます。"
+    ];
+    modal("セーブデータの削除（" + n + "/3）", msgs[n - 1], null, [
+      { label:"やめる", primary:true },
+      { label:"消してはじめる", fn:() => confirmNewGame(n + 1, go) }
+    ]);
+  };
+  $("btn-new").onclick = () => { if (localStorage.getItem(SAVE_KEY)) confirmNewGame(1, startNewGame); else startNewGame(); };
+  const startNewGame = () => { newGame(); startCreateFlow(3, () => { renderBase(); modal("FULL COURSE", "街に着いた。まずは3人のパーティで出発だ。\nダンジョンに潜り、素材を狩って調理し、伝説のフルコース（★5品）を完成させよう。素材を売れば資金になり、ギルドで仲間を増やせる。", "assets/logo.jpg", [{ label:"冒険開始", primary:true, fn:renderBase }]); }); };
   $("btn-continue").onclick = () => { if (loadGame()) renderBase(); };
   $("btn-depart").onclick = () => {
     if (!part2Unlocked()) { G.dungeon = 1; enterLayer(1, true); return; }
