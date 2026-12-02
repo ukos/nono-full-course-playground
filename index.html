@@ -56,6 +56,12 @@
   .star { color: #ffd968; }
   .muted { color: #888; font-size: 12px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  /* 街メニュー：分類見出し＋2列（v0.85） */
+  .menu-cat { font-size: 12px; color: #b9a25a; letter-spacing: 1px; margin: 12px 2px 4px; }
+  .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .menu-grid .btn { margin: 0; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; padding: 8px 6px; }
+  .menu-grid .btn.wide { grid-column: 1 / -1; }
+  .menu-grid .btn small { display: block; font-size: 11px; color: #999; margin-top: 2px; }
   .grid2 .btn { text-align: center; }
   .strip-wrap { display: flex; gap: 6px; align-items: stretch; margin: 6px 0; min-width: 0; max-width: 100%; }
   .member-strip { display: flex; gap: 6px; flex: 1; min-width: 0; }
@@ -116,7 +122,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v0.84</div>
+  <div class="version-label">v0.85</div>
 </div>
 
 <!-- 街画面 -->
@@ -125,21 +131,33 @@
   <div class="status-line" id="base-status"></div>
   <div id="base-members"></div>
   <button class="btn primary" id="btn-depart">出発（ダンジョンへ）</button>
-  <button class="btn" id="btn-guild">冒険者ギルド</button>
-  <button class="btn" id="btn-scroll">道具屋（スクロールを買う）</button>
-  <button class="btn" id="btn-weapon">武器屋</button>
-  <button class="btn" id="btn-armor">防具屋</button>
-  <button class="btn" id="btn-inn">宿屋（1人30G・全回復）</button>
-  <button class="btn" id="btn-temple">神殿</button>
-  <button class="btn" id="btn-base-cook">拠点調理</button>
-  <button class="btn" id="btn-preserve">保存加工（塩漬け・燻製）</button>
-  <button class="btn" id="btn-cookbook-base">レシピ図鑑</button>
-  <button class="btn" id="btn-warehouse">素材倉庫</button>
-  <button class="btn" id="btn-sell">素材を売る</button>
-  <button class="btn" id="btn-title-change">肩書きの変更</button>
-  <button class="btn" id="btn-status-base">ステータス・所持素材</button>
-  <button class="btn" id="btn-bgm-base">BGM：オン</button>
-  <button class="btn" id="btn-to-title">タイトルへ戻る</button>
+  <div class="menu-cat">施設</div>
+  <div class="menu-grid">
+    <button class="btn" id="btn-guild">冒険者ギルド</button>
+    <button class="btn" id="btn-inn">宿屋<small>1人30G・全回復</small></button>
+    <button class="btn" id="btn-temple">神殿</button>
+    <button class="btn" id="btn-title-change">肩書きの変更</button>
+  </div>
+  <div class="menu-cat">店</div>
+  <div class="menu-grid">
+    <button class="btn" id="btn-scroll">道具屋<small>スクロールを買う</small></button>
+    <button class="btn" id="btn-sell">素材を売る</button>
+    <button class="btn" id="btn-weapon">武器屋</button>
+    <button class="btn" id="btn-armor">防具屋</button>
+  </div>
+  <div class="menu-cat">料理と素材</div>
+  <div class="menu-grid">
+    <button class="btn" id="btn-base-cook">拠点調理</button>
+    <button class="btn" id="btn-preserve">保存加工<small>塩漬け・燻製</small></button>
+    <button class="btn" id="btn-cookbook-base">レシピ図鑑</button>
+    <button class="btn" id="btn-warehouse">素材倉庫</button>
+  </div>
+  <div class="menu-cat">その他</div>
+  <div class="menu-grid">
+    <button class="btn wide" id="btn-status-base">ステータス・所持素材</button>
+    <button class="btn" id="btn-bgm-base">BGM：オン</button>
+    <button class="btn" id="btn-to-title">タイトルへ戻る</button>
+  </div>
 </div>
 
 <!-- キャラエディット画面 -->
