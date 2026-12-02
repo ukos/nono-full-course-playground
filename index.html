@@ -127,7 +127,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v0.94</div>
+  <div class="version-label">v0.95</div>
 </div>
 
 <!-- 街画面 -->
@@ -1292,7 +1292,7 @@ function openPreserve() {
 /* レシピ図鑑 */
 /* レシピ図鑑（v0.94）： 分類一覧 → 選んだ分類の料理一覧 */
 const COOK_SETS = () => ({ 1:RECIPES, 2:RECIPES2, 3:RECIPES3, 4:RECIPES4, 5:RECIPES5, 6:RECIPES6, 7:RECIPES7 });
-function unlockedParts() { const U = { 1:() => true, 2:part2Unlocked, 3:part3Unlocked, 4:part4Unlocked, 5:part5Unlocked, 6:part6Unlocked, 7:part7Unlocked }; return [1,2,3,4,5,6,7].filter(d => U[d]()); }
+function unlockedPartList() { const U = { 1:() => true, 2:part2Unlocked, 3:part3Unlocked, 4:part4Unlocked, 5:part5Unlocked, 6:part6Unlocked, 7:part7Unlocked }; return [1,2,3,4,5,6,7].filter(d => U[d]()); }
 const COOK_GROUPS = [
   ["star", "★ フルコース", r => r.star],
   ["camp", "キャンプ料理", r => !r.star && r.place !== "base"],
@@ -1301,13 +1301,13 @@ const COOK_GROUPS = [
 function cookbookStatus() {
   const SETS = COOK_SETS();
   const starsOf = d => SETS[d].filter(x => x.star && G.cookedRecipes.includes(x.id)).length;
-  return unlockedParts().map(d => (d === 1 ? "伝説のフルコース " : DUNGEON_SHORT[d]) + starsOf(d) + "/5").join("・") + "　思いついたレシピ " + G.knownRecipes.length + "/" + RECIPES_ALL.length + "　作った料理 " + G.cookedRecipes.length + "/" + RECIPES_ALL.length;
+  return unlockedPartList().map(d => (d === 1 ? "伝説のフルコース " : DUNGEON_SHORT[d]) + starsOf(d) + "/5").join("・") + "　思いついたレシピ " + G.knownRecipes.length + "/" + RECIPES_ALL.length + "　作った料理 " + G.cookedRecipes.length + "/" + RECIPES_ALL.length;
 }
 function openCookbook(ret) {
   const back = ret || "screen-base";
   const SETS = COOK_SETS();
   openList("レシピ図鑑", cookbookStatus(), body => {
-    for (const d of unlockedParts()) {
+    for (const d of unlockedPartList()) {
       const h = document.createElement("div"); h.className = "menu-cat"; h.textContent = DUNGEON_TITLE[d]; body.appendChild(h);
       const grid = document.createElement("div"); grid.className = "menu-grid"; body.appendChild(grid);
       for (const [key, label, fn] of COOK_GROUPS) {
@@ -1348,7 +1348,7 @@ function openCookbookGroup(d, key, back) {
 function openSwordList(ret) {
   const owned = G.swords || [];
   openList("聖剣", "所持 " + owned.length + "/7　全員の加護：基礎攻撃 +" + owned.length * 5 + "　装備した人は攻撃 +" + SWORD_EQUIP_ATK + "と固有の力（装備はステータス画面の武器から）", body => {
-    const parts = unlockedParts();
+    const parts = unlockedPartList();
     for (let d = 1; d <= 7; d++) {
       const name = SWORD_NAMES[d], has = owned.includes(name);
       if (!has && !parts.includes(d)) continue;
@@ -1741,7 +1741,6 @@ const FLOOR_BG = {
   4: { top: [18, 15, 32], bottom: [4, 3, 9], kind: "spores", accent: "rgba(160,220,255,0.15)" },
   5: { top: [30, 10, 15], bottom: [9, 3, 5], kind: "rings", accent: "rgba(255,110,110,0.11)" }
 };
-function srand(seed) { let s = seed * 7919 + 13; return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }; }
 const FLOOR_BG2 = {
   1: { top: [26, 20, 10], bottom: [8, 6, 3], kind: "vine", accent: "rgba(200,170,110,0.12)" },
   2: { top: [24, 17, 10], bottom: [7, 5, 3], kind: "rings", accent: "rgba(210,160,100,0.10)" },
