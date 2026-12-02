@@ -127,7 +127,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.01</div>
+  <div class="version-label">v1.02</div>
 </div>
 
 <!-- 街画面 -->
@@ -1274,20 +1274,19 @@ function doCook(cook, r, place) {
 /* 食べたあとは調理画面に戻る（v0.99）。調理画面の「◀ 戻る」で街／探索へ */
 function afterCook(place) { openCook(place); }
 /* 保存加工 */
-/* 素材一覧の並び替え（v1.01）： 入手順／名前順／レア度順。レア度＝取扱難易度（★1〜★5） */
+/* 素材一覧の並び替え（v1.02）： 入手順／名前順／値段順（売値の高い順） */
 let matSort = "got";
 try { matSort = localStorage.getItem("full-course-matsort") || "got"; } catch (e) {}
-function matRarity(it) { const d = MAT_DEF[it.name]; return d ? d.diff : 1; }
-function matStars(it) { return "★" + matRarity(it); }
+if (!["got","name","price"].includes(matSort)) matSort = "got";
 function sortMats(list) {
   const a = list.map((it, i) => ({ it, i }));
   if (matSort === "name") a.sort((x, y) => x.it.name.localeCompare(y.it.name, "ja") || x.i - y.i);
-  else if (matSort === "rare") a.sort((x, y) => matRarity(y.it) - matRarity(x.it) || x.it.name.localeCompare(y.it.name, "ja") || x.i - y.i);
+  else if (matSort === "price") a.sort((x, y) => matSellPrice(y.it) - matSellPrice(x.it) || x.it.name.localeCompare(y.it.name, "ja") || x.i - y.i);
   return a.map(x => x.it);
 }
 function matSortBar(body, reopen) {
   const g = document.createElement("div"); g.className = "grid-cmds"; g.style.margin = "6px 0";
-  for (const [k, label] of [["got","入手順"],["name","名前順"],["rare","レア度順"]]) {
+  for (const [k, label] of [["got","入手順"],["name","名前順"],["price","値段順"]]) {
     const b = document.createElement("button"); b.className = "btn small" + (matSort === k ? " primary" : ""); b.textContent = label;
     b.onclick = () => { matSort = k; try { localStorage.setItem("full-course-matsort", k); } catch (e) {} reopen(); };
     g.appendChild(b);
@@ -1301,7 +1300,7 @@ function openPreserve() {
     sortMats(G.inv).forEach(it => {
       if (it.state === "保存" || it.state === "汚染" || it.state === "腐敗") return;
       any = true;
-      listBtn(body, matStars(it) + " " + it.name + "（" + it.kg + "kg／" + it.state + "）", () => {
+      listBtn(body, it.name + "（" + it.kg + "kg／" + it.state + "／" + matSellPrice(it) + "G）", () => {
         it.state = "保存"; it.kg = Math.round(it.kg * 0.5 * 10) / 10;
         if (it.daysLeft !== null) it.daysLeft += 7;
         saveGame(); openPreserve();
@@ -1394,9 +1393,9 @@ function openWarehouse() {
   openList("素材倉庫", "所持 " + invWeight().toFixed(1) + "kg / " + carryCap() + "kg　倉庫 " + G.warehouse.length + "個", body => {
     matSortBar(body, openWarehouse);
     const h1 = document.createElement("h3"); h1.textContent = "預ける（所持素材）"; body.appendChild(h1);
-    sortMats(G.inv).forEach(it => listBtn(body, matStars(it) + " " + it.name + "（" + it.state + "）を預ける", () => { const i = G.inv.indexOf(it); if (i < 0) return; G.warehouse.push(G.inv.splice(i,1)[0]); saveGame(); openWarehouse(); }));
+    sortMats(G.inv).forEach(it => listBtn(body, it.name + "（" + it.state + "／" + matSellPrice(it) + "G）を預ける", () => { const i = G.inv.indexOf(it); if (i < 0) return; G.warehouse.push(G.inv.splice(i,1)[0]); saveGame(); openWarehouse(); }));
     const h2 = document.createElement("h3"); h2.textContent = "引き出す（倉庫）"; body.appendChild(h2);
-    sortMats(G.warehouse).forEach(it => listBtn(body, matStars(it) + " " + it.name + "（" + it.state + "）を引き出す", () => {
+    sortMats(G.warehouse).forEach(it => listBtn(body, it.name + "（" + it.state + "／" + matSellPrice(it) + "G）を引き出す", () => {
       if (invWeight() + it.kg > carryCap() + 0.001) { modal("持てない", "所持上限を超えます。", null, [{ label:"戻る", fn:openWarehouse }]); return; }
       const i = G.warehouse.indexOf(it); if (i < 0) return;
       G.inv.push(G.warehouse.splice(i,1)[0]); saveGame(); openWarehouse();
@@ -1408,7 +1407,7 @@ function openSell() {
   openList("素材を売る", "所持金 " + G.gold + "G（売値＝10G×取扱難易度×取れる層）", body => {
     if (!G.inv.length) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "売れる素材がありません。"; body.appendChild(p); }
     if (G.inv.length) matSortBar(body, openSell);
-    sortMats(G.inv).forEach(it => listBtn(body, matStars(it) + " " + it.name + "（" + it.state + "） " + matSellPrice(it) + "G", () => {
+    sortMats(G.inv).forEach(it => listBtn(body, it.name + "（" + it.state + "） " + matSellPrice(it) + "G", () => {
       const i = G.inv.indexOf(it); if (i < 0) return;
       G.gold += matSellPrice(it); G.inv.splice(i,1); saveGame(); openSell();
     }));
