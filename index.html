@@ -127,7 +127,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.02</div>
+  <div class="version-label">v1.03</div>
 </div>
 
 <!-- 街画面 -->
@@ -503,10 +503,10 @@ const RECIPES = [
  ["シカ肉の葉包み焼き","camp",["シカ肉"],1,45,0,20,null,false,"d36-leaf-wrapped-venison"],
  ["カニ身の塩茹で","camp",["カニ身"],2,45,0,20,null,false,"d04-boiled-crab"],
  ["ウナギの白焼き","camp",["ウナギ身"],2,45,0,80,null,false,"d05-grilled-eel"],
- ["カエル脚の炭火焼き","camp",["カエル脚"],2,45,0,20,null,false,"d06-frog-legs"],
+ ["カエル脚の炭火焼き","camp",["カエル脚"],2,45,0,20,"すばやさ",false,"d06-frog-legs"],
  ["貝柱の殻焼き","camp",["貝柱"],2,45,0,20,null,false,"d37-shell-grilled-scallop"],
  ["トカゲ肉の熱石焼き","camp",["トカゲ肉","熱石"],3,45,0,20,null,false,"d07-hot-stone-lizard"],
- ["鳥肉の炎羽蒸し","camp",["鳥の胸肉"],3,45,0,20,null,false,"d08-steamed-bird"],
+ ["鳥肉の炎羽蒸し","camp",["鳥の胸肉"],3,45,0,20,"すばやさ",false,"d08-steamed-bird"],
  ["岩塩の出汁スープ","camp",["岩塩塊","水"],2,20,15,10,null,false,"d09-salt-broth"],
  ["サソリ身の炭火焼き","camp",["サソリ身"],3,45,0,20,null,false,"d38-charcoal-scorpion-meat"],
  ["蜘蛛脚の素揚げ","camp",["蜘蛛脚"],3,45,0,20,null,false,"d10-fried-spider-legs"],
@@ -545,9 +545,9 @@ const RECIPES = [
 ].map((r, i) => ({ id:"r"+(i+1), name:r[0], place:r[1], needs:r[2], diff:r[3], hp:r[4], mp:r[5], hunger:r[6], buff:r[7], star:r[8], img:r[9] }));
 /* 第二部のレシピ45品（データ定義 v0.9） */
 const RECIPES2 = [
- ["グリ肉の直火焼き","camp",["グリ肉"],4,80,0,30,null,false,"d46-guri-grill"],
+ ["グリ肉の直火焼き","camp",["グリ肉"],4,80,0,30,"すばやさ",false,"d46-guri-grill"],
  ["菌糸塊のホイル焼き","camp",["菌糸塊"],3,45,0,20,null,false,"d47-mycelium-foil"],
- ["ツタヘビ肉の炭火焼き","camp",["ツタヘビ肉"],4,80,0,30,null,false,"d48-vine-snake-charcoal"],
+ ["ツタヘビ肉の炭火焼き","camp",["ツタヘビ肉"],4,80,0,30,"すばやさ",false,"d48-vine-snake-charcoal"],
  ["大モール肉の串焼き","camp",["大モール肉"],4,80,0,30,null,false,"d49-great-mole-skewers"],
  ["アリ肉の香草焼き","camp",["アリ肉"],4,45,0,20,null,false,"d50-ant-herb"],
  ["カメ肉の苔蒸し","camp",["カメ肉"],4,80,0,30,null,false,"d51-turtle-moss-steam"],
@@ -594,9 +594,9 @@ const RECIPES2 = [
 /* 第三部のレシピ45品（データ定義 v0.11） */
 const RECIPES3 = [
  ["雲獣肉の直火焼き","camp",["雲獣肉"],4,80,0,30,null,false,"d91-cloud-beast-grill"],
- ["トンビ肉の炭火焼き","camp",["トンビ肉"],4,80,0,30,null,false,"d92-kite-charcoal"],
+ ["トンビ肉の炭火焼き","camp",["トンビ肉"],4,80,0,30,"すばやさ",false,"d92-kite-charcoal"],
  ["石核の蒸し物","camp",["石核"],4,45,35,20,null,false,"d93-stone-core-steam"],
- ["大鷲肉の炙り","camp",["大鷲肉"],4,80,0,30,null,false,"d94-eagle-seared"],
+ ["大鷲肉の炙り","camp",["大鷲肉"],4,80,0,30,"すばやさ",false,"d94-eagle-seared"],
  ["回廊核の蒸し物","camp",["回廊核"],4,45,35,20,null,false,"d95-corridor-core-steam"],
  ["霧カラス肉の直火焼き","camp",["霧カラス肉"],4,80,0,30,null,false,"d96-mist-crow-grill"],
  ["番犬肉の串焼き","camp",["番犬肉"],4,80,0,30,null,false,"d97-hound-skewers"],
@@ -641,9 +641,9 @@ const RECIPES3 = [
 ].map((r, i) => ({ id:"v"+(i+1), name:r[0], place:r[1], needs:r[2], diff:r[3], hp:r[4], mp:r[5], hunger:r[6], buff:r[7], star:r[8], img:r[9] }));
 /* 第四部のレシピ45品（データ定義 v0.10） */
 const RECIPES4 = [
- ["ヤドカリ肉の潮焼き","camp",["ヤドカリ肉"],4,80,0,30,null,false,"d136-hermit-tide-grill"],
+ ["ヤドカリ肉の潮焼き","camp",["ヤドカリ肉"],4,80,0,30,"すばやさ",false,"d136-hermit-tide-grill"],
  ["潮クラゲの酢の物","camp",["潮クラゲ傘"],4,45,35,20,null,false,"d137-tide-jelly-vinegar"],
- ["岩礁ガニの塩茹で","camp",["岩礁ガニ身"],4,80,0,30,null,false,"d138-reef-crab-boil"],
+ ["岩礁ガニの塩茹で","camp",["岩礁ガニ身"],4,80,0,30,"すばやさ",false,"d138-reef-crab-boil"],
  ["番亀肉の直火焼き","camp",["番亀肉"],4,80,0,30,null,false,"d139-turtle-open-fire"],
  ["ポリプ肉の珊瑚焼き","camp",["ポリプ肉"],4,80,0,30,null,false,"d140-polyp-coral-grill"],
  ["イソギンチャクの和え物","camp",["イソギンチャク身"],4,45,0,20,null,false,"d141-anemone-dressed"],
@@ -690,8 +690,8 @@ const RECIPES4 = [
 const RECIPES5 = [
  ["トカゲ肉の砂焼き","camp",["トカゲ肉"],4,80,0,30,null,false,"d181-sand-lizard-grill"],
  ["小鬼肉の棘焼き","camp",["小鬼肉"],4,80,0,30,null,false,"d182-thorn-imp"],
- ["カエル脚の素焼き","camp",["カエル脚"],4,45,0,20,null,false,"d183-frog-legs"],
- ["番鳥肉の直火焼き","camp",["番鳥肉"],4,80,0,30,null,false,"d184-guard-bird-grill"],
+ ["カエル脚の素焼き","camp",["カエル脚"],4,45,0,20,"すばやさ",false,"d183-frog-legs"],
+ ["番鳥肉の直火焼き","camp",["番鳥肉"],4,80,0,30,"すばやさ",false,"d184-guard-bird-grill"],
  ["コブラ肉の串焼き","camp",["コブラ肉"],5,80,0,30,null,false,"d185-cobra-skewer"],
  ["サソリ身の炭火焼き","camp",["サソリ身"],5,80,0,30,null,false,"d186-scorpion-charcoal"],
  ["幻影羽の燻し","camp",["幻影羽"],5,45,35,20,null,false,"d187-mirage-feather"],
@@ -737,8 +737,8 @@ const RECIPES5 = [
 const RECIPES6 = [
  ["雪トカゲ肉の氷焼き","camp",["雪トカゲ肉"],4,80,0,30,null,false,"d226-snow-lizard-grill"],
  ["小鬼肉の霜焼き","camp",["小鬼肉"],4,80,0,30,null,false,"d227-frost-imp"],
- ["氷ガエル脚の素焼き","camp",["氷ガエル脚"],4,45,0,20,null,false,"d228-ice-frog-legs"],
- ["雪鳥肉の直火焼き","camp",["雪鳥肉"],4,80,0,30,null,false,"d229-snow-bird-grill"],
+ ["氷ガエル脚の素焼き","camp",["氷ガエル脚"],4,45,0,20,"すばやさ",false,"d228-ice-frog-legs"],
+ ["雪鳥肉の直火焼き","camp",["雪鳥肉"],4,80,0,30,"すばやさ",false,"d229-snow-bird-grill"],
  ["氷コブラ肉の串焼き","camp",["氷コブラ肉"],5,80,0,30,null,false,"d230-ice-cobra-skewer"],
  ["氷ガニ身の炭火焼き","camp",["氷ガニ身"],5,80,0,30,null,false,"d231-ice-crab-charcoal"],
  ["極光羽の燻し","camp",["極光羽"],5,45,35,20,null,false,"d232-aurora-feather"],
@@ -784,8 +784,8 @@ const RECIPES6 = [
 const RECIPES7 = [
  ["月トカゲ肉の月焼き","camp",["月トカゲ肉"],4,80,0,30,null,false,"d271-moon-lizard-grill"],
  ["小鬼肉の給仕焼き","camp",["小鬼肉"],4,80,0,30,null,false,"d272-servant-imp"],
- ["月ガエル脚の素焼き","camp",["月ガエル脚"],4,45,0,20,null,false,"d273-moon-frog-legs"],
- ["月鳥肉の直火焼き","camp",["月鳥肉"],4,80,0,30,null,false,"d274-moon-bird-grill"],
+ ["月ガエル脚の素焼き","camp",["月ガエル脚"],4,45,0,20,"すばやさ",false,"d273-moon-frog-legs"],
+ ["月鳥肉の直火焼き","camp",["月鳥肉"],4,80,0,30,"すばやさ",false,"d274-moon-bird-grill"],
  ["月コブラ肉の串焼き","camp",["月コブラ肉"],5,80,0,30,null,false,"d275-moon-cobra-skewer"],
  ["銀ガニ身の炭火焼き","camp",["銀ガニ身"],5,80,0,30,null,false,"d276-silver-crab-charcoal"],
  ["月光羽の燻し","camp",["月光羽"],5,45,35,20,null,false,"d277-moonlight-feather"],
@@ -892,6 +892,24 @@ function maxHp(m) { return Math.min(STAT_CAP, 40 + m.advLv * 10); }
 function maxMp(m) { return Math.min(STAT_CAP, 15 + m.advLv * 5); }
 function baseAtk(m) { return 8 + m.advLv * 2; }
 function baseDef(m) { return 4 + m.advLv * 2; }
+/* すばやさ（v1.03）： 10＋冒険者Lv＋隠密Lv×2＋弓Lv。満腹度30以下で2割減、料理の「すばやさ」バフで2割増、重い鎧（防御8ごと）で −1 */
+function memberSpeed(m) {
+  let v = 10 + m.advLv + m.skills["隠密"].lv * 2 + m.skills["弓"].lv;
+  if (m.equip && m.equip.a != null) v -= Math.floor(ARMORS[m.equip.a].def / 8);
+  if (m.hunger <= 30) v *= 0.8;
+  if ((G.buffs && G.buffs["すばやさ"] > 0) || (BTL && BTL.buffs && BTL.buffs["すばやさ"] > 0)) v *= 1.2;
+  return Math.max(1, Math.round(v));
+}
+/* 敵のすばやさ： 6＋（部をまたいだ通し層 1〜35）×1.2。鳥・獣・蛇などは 1.3 倍、ゼリー・ゴーレム・殻ものなどは 0.7 倍 */
+const MON_FAST = /鳥|トンビ|鷲|ワシ|コンドル|カラス|タカ|フクロウ|キツツキ|ザル|リス|コウモリ|チョウ|モス|犬|シカ|カマキリ|フェニックス|鮫|コブラ|ヘビ|蛇|トカゲ/;
+const MON_SLOW = /ゼリー|ゴーレム|ガメ|亀|貝|ポリプ|イソギンチャク|ミイラ|像|ワーム|大樹人|クラゲ|ヤドカリ|サボテン/;
+function monSpeedTrait(mon) { return MON_FAST.test(mon.name) ? "fast" : MON_SLOW.test(mon.name) ? "slow" : ""; }
+function monSpeed(mon, dungeon) {
+  const eff = mon.layer + ((dungeon || 1) - 1) * 5;
+  const t = monSpeedTrait(mon);
+  return Math.max(1, Math.round((6 + eff * 1.2) * (t === "fast" ? 1.3 : t === "slow" ? 0.7 : 1)));
+}
+function summonSpeed(s) { return 10 + (s.attrLv || 1) * 4; }
 /* 装備（軽量版、仕様 2.15）: 武器1枠・防具1枠、品揃えは解放済みダンジョン数×2種まで */
 const WEAPONS = [
   { name:"こん棒", atk:2, price:100 }, { name:"ショートソード", atk:4, price:300 },
@@ -1581,7 +1599,7 @@ function openStatus(ret) {
       const mg = Object.keys(m.magic).map(s => s + " Lv" + m.magic[s].lv).join("／") || "なし";
       const sp = m.spells.length ? m.spells.join("・") : "なし";
       div.innerHTML = "<span class='nm'>" + m.name + "</span> <span class='muted'>" + titleText(m) + "／冒険者Lv" + m.advLv + "（XP " + m.xp + "）</span>" +
-        "<div class='status-line'>HP " + m.hp + "/" + maxHp(m) + "　MP " + m.mp + "/" + maxMp(m) + "　満腹度 " + m.hunger + (m.poison ? "　毒" : "") + "</div>" +
+        "<div class='status-line'>HP " + m.hp + "/" + maxHp(m) + "　MP " + m.mp + "/" + maxMp(m) + "　すばやさ " + memberSpeed(m) + "　満腹度 " + m.hunger + (m.poison ? "　毒" : "") + "</div>" +
         "<div class='status-line'>スキル：" + sk + "</div><div class='status-line'>魔法：" + mg + "</div><div class='status-line'>呪文：" + sp + "</div>" +
         "<div class='status-line'>装備：武器 " + (m.equip && m.equip.w != null ? weaponItem(m.equip.w).name + "（攻撃+" + weaponItem(m.equip.w).atk + (typeof m.equip.w === "string" ? "・" + SWORD_EFFECT[swordNo(m.equip.w)] : "") + "）" : "なし") + "／防具 " + (m.equip && m.equip.a != null ? ARMORS[m.equip.a].name + "（防御+" + ARMORS[m.equip.a].def + "）" : "なし") + "</div>";
       body.appendChild(div);
@@ -2233,6 +2251,11 @@ function renderBattle() {
   memberStrip("battle-members", "battle");
   const ui = $("battle-ui"); ui.innerHTML = "";
   if (BTL.over) return;
+  // 行動順の予想（すばやさ順。実際は毎ターン ±1割ゆらぐ）
+  const ord = roundOrder(aliveMembers().map(m => ({ actor: m, kind: "sword" })), false);
+  const op = document.createElement("div"); op.className = "status-line"; op.style.margin = "4px 0";
+  op.textContent = "行動順（予想）：" + ord.map(o => (o.who === "enemy" ? "敵" : o.name) + " " + Math.round(o.spd)).join(" → ") + (BTL.preemptive ? "（このターン敵は動けない）" : "");
+  ui.appendChild(op);
   const h = document.createElement("h3"); h.textContent = "狙う部位（パーティ共通）"; ui.appendChild(h);
   const tg = document.createElement("div"); tg.className = "grid-parts"; ui.appendChild(tg);
   BTL.mon.parts.forEach((p, i) => {
@@ -2336,10 +2359,21 @@ function battleRefreshStatus() {
     (BTL.eSeal > 0 ? "　封じ込め中" : "") + (BTL.eConfuse > 0 ? "　混乱" : "") + (BTL.eCharm > 0 ? "　魅了" : "") + (BTL.summon ? "　召喚：" + BTL.summon.name + " HP" + BTL.summon.hp : "");
   memberStrip("battle-members", "battle");
 }
+/* 行動順（v1.03）： 味方・召喚体・敵をすばやさの高い順に（毎ターン ±1割ゆらぐ） */
+function roundOrder(cmds, jitter) {
+  const j = v => jitter ? v * (0.9 + Math.random() * 0.2) : v;
+  const list = [];
+  for (const c of cmds) list.push({ who: "member", c, name: c.actor.name, spd: j(memberSpeed(c.actor)) });
+  if (BTL.summon && BTL.summon.hp > 0) list.push({ who: "summon", name: BTL.summon.name, spd: j(summonSpeed(BTL.summon)) });
+  list.push({ who: "enemy", name: BTL.mon.name, spd: j(monSpeed(BTL.mon, G.dungeon || 1)) });
+  return list.sort((a, b) => b.spd - a.spd);
+}
 function execRound() {
   const cmds = BTL.cmds.slice(); BTL.cmds = []; BTL.cmdIdx = 0;
   const me = BTL; me.busy = true;
   const ui = $("battle-ui"); ui.innerHTML = "<div class='status-line' style='text-align:center;padding:12px 0;'>……</div>";
+  // 防御はターンの頭から有効（敵が先に動いても効く）
+  for (const c of cmds) if (c.kind === "defend" && c.actor.hp > 0) c.actor.defending = true;
   // 各手順は "skip"（何も見せずすぐ次へ）／"stop"（ここで終わり）／それ以外（見せたので間を置いて次へ）を返す
   const steps = [];
   if (cmds.some(c => c.kind === "flee")) steps.push(() => {
@@ -2348,37 +2382,40 @@ function execRound() {
     logLine("battle-log", "逃げられなかった！", "bad");
   });
   steps.push(() => { if (BTL.fled) { endBattleToDungeon(); return "stop"; } return "skip"; });
-  for (const c of cmds) steps.push(() => {
-    if (BTL.over || BTL.escaped) return "skip";
-    const a = c.actor; if (a.hp <= 0) return "skip";
-    execAction(a, c);
-  });
-  steps.push(() => { if (BTL.escaped) { endBattleToDungeon(); return "stop"; } return "skip"; });
-  // 召喚体の攻撃
-  steps.push(() => {
-    if (BTL.over || !BTL.summon || BTL.summon.hp <= 0) return "skip";
-    const s = BTL.summon;
-    const hit = 85 + (s.attrLv - 1) * 2;
-    if (Math.random() * 100 < hit) {
-      const dmg = Math.max(1, Math.round(s.atk * (1 + (s.attrLv - 1) * 0.05) - Math.max(0, enemyDef())));
-      logLine("battle-log", s.name + " の攻撃！" + dmg + " ダメージ", "");
-      damageMonster(dmg, ["通常"]);
-    } else logLine("battle-log", s.name + " の攻撃は外れた", "");
-  });
-  steps.push(() => { if (BTL.over) { victory(); return "stop"; } return "skip"; });
+  const after = () => {
+    if (BTL.escaped) { endBattleToDungeon(); return "stop"; }
+    if (BTL.over) { victory(); return "stop"; }
+    if (aliveMembers().length === 0) { BTL = null; partyWipe(); return "stop"; }
+    return "skip";
+  };
+  for (const o of roundOrder(cmds.filter(c => c.kind !== "flee"), true)) {
+    if (o.who === "member") steps.push(() => {
+      const a = o.c.actor; if (a.hp <= 0) return "skip";
+      execAction(a, o.c);
+    });
+    else if (o.who === "summon") steps.push(() => {
+      if (!BTL.summon || BTL.summon.hp <= 0) return "skip";
+      const s = BTL.summon;
+      const hit = 85 + (s.attrLv - 1) * 2;
+      if (Math.random() * 100 < hit) {
+        const dmg = Math.max(1, Math.round(s.atk * (1 + (s.attrLv - 1) * 0.05) - Math.max(0, enemyDef())));
+        logLine("battle-log", s.name + " の攻撃！" + dmg + " ダメージ", "");
+        damageMonster(dmg, ["通常"]);
+      } else logLine("battle-log", s.name + " の攻撃は外れた", "");
+    });
+    else steps.push(() => { enemyTurn(); });
+    steps.push(after);
+  }
   // 継続ダメージ（煉獄）
   steps.push(() => {
     if (!(BTL.eDot > 0)) return "skip";
     BTL.eDot--; const d = BTL.eDotPow; BTL.hp -= d; logLine("battle-log", "煉獄の炎が燃え続ける！" + d + " ダメージ", "");
     if (BTL.hp <= 0) BTL.over = true;
   });
-  steps.push(() => { if (BTL.over) { victory(); return "stop"; } return "skip"; });
-  // 敵の行動
-  steps.push(() => { enemyTurn(); });
+  steps.push(after);
   steps.push(() => {
     if (!BTL) return "stop";
-    if (BTL.over) { saveGame(); return "stop"; }
-    if (aliveMembers().length === 0) { BTL = null; partyWipe(); return "stop"; }
+    for (const m of G.party) m.defending = false;   // 防御はそのターン限り
     BTL.round++;
     if (BTL.preemptive) BTL.preemptive = false;
     BTL.busy = false;
@@ -2416,7 +2453,7 @@ function execAction(a, c) {
     } else { sfxMiss(); logLine("battle-log", a.name + " の " + skill + "攻撃は外れた", ""); }
     return;
   }
-  if (c.kind === "defend") { a.defending = true; logLine("battle-log", a.name + " は防御した", ""); return; }
+  if (c.kind === "defend") { a.defending = true; logLine("battle-log", a.name + " は防御の構えをとっている", ""); return; }
   if (c.kind === "eat") {
     const it = G.inv[c.idx]; if (!it) return;
     G.inv.splice(c.idx, 1);
