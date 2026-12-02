@@ -126,7 +126,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v0.92</div>
+  <div class="version-label">v0.93</div>
 </div>
 
 <!-- 街画面 -->
@@ -905,6 +905,10 @@ const ARMORS = [
 ];
 /* 聖剣も武器の枠に装備できる（v0.91）。武器の枠には WEAPONS の番号か、聖剣の名前（文字列）が入る */
 const SWORD_EQUIP_ATK = 32;
+/* 聖剣ごとの固有効果（v0.93、装備した人だけに効く） */
+const SWORD_EFFECT = { 1: "毒にかからない", 2: "戦闘に勝つたびHP +10", 3: "会心が出やすい（2割で1.5倍）", 4: "与えたダメージの1/4だけHP回復", 5: "満腹度の減りが半分", 6: "敵の攻撃を1割で受け流す", 7: "解体で取れる素材 +1" };
+function swordNo(name) { for (const k in SWORD_NAMES) if (SWORD_NAMES[k] === name) return +k; return 0; }
+function hasSword(m, no) { return !!(m && m.equip && typeof m.equip.w === "string" && swordNo(m.equip.w) === no); }
 function weaponItem(v) { return typeof v === "string" ? { name: v, atk: SWORD_EQUIP_ATK, sword: true } : WEAPONS[v]; }
 function equipAtk(m) { return (m.equip && m.equip.w != null) ? weaponItem(m.equip.w).atk : 0; }
 function freeSwords() { const used = new Set(G.party.map(p => p.equip && p.equip.w).filter(v => typeof v === "string")); return (G.swords || []).filter(n => !used.has(n)); }
@@ -1418,7 +1422,7 @@ function openEquip(m, kind, ret) {
     let any = false;
     if (isW) for (const sw of freeSwords()) {
       any = true;
-      listBtn(body, "⚔ " + sw + "（攻撃+" + SWORD_EQUIP_ATK + "）を装備", () => {
+      listBtn(body, "⚔ " + sw + "（攻撃+" + SWORD_EQUIP_ATK + "・" + SWORD_EFFECT[swordNo(sw)] + "）を装備", () => {
         stash(m.equip.w); m.equip.w = sw; saveGame(); openStatus(ret);
       }, { primary: true });
     }
@@ -1529,7 +1533,7 @@ function openStatus(ret) {
       div.innerHTML = "<span class='nm'>" + m.name + "</span> <span class='muted'>" + titleText(m) + "／冒険者Lv" + m.advLv + "（XP " + m.xp + "）</span>" +
         "<div class='status-line'>HP " + m.hp + "/" + maxHp(m) + "　MP " + m.mp + "/" + maxMp(m) + "　満腹度 " + m.hunger + (m.poison ? "　毒" : "") + "</div>" +
         "<div class='status-line'>スキル：" + sk + "</div><div class='status-line'>魔法：" + mg + "</div><div class='status-line'>呪文：" + sp + "</div>" +
-        "<div class='status-line'>装備：武器 " + (m.equip && m.equip.w != null ? weaponItem(m.equip.w).name + "（攻撃+" + weaponItem(m.equip.w).atk + "）" : "なし") + "／防具 " + (m.equip && m.equip.a != null ? ARMORS[m.equip.a].name + "（防御+" + ARMORS[m.equip.a].def + "）" : "なし") + "</div>";
+        "<div class='status-line'>装備：武器 " + (m.equip && m.equip.w != null ? weaponItem(m.equip.w).name + "（攻撃+" + weaponItem(m.equip.w).atk + (typeof m.equip.w === "string" ? "・" + SWORD_EFFECT[swordNo(m.equip.w)] : "") + "）" : "なし") + "／防具 " + (m.equip && m.equip.a != null ? ARMORS[m.equip.a].name + "（防御+" + ARMORS[m.equip.a].def + "）" : "なし") + "</div>";
       body.appendChild(div);
       listBtn(body, m.name + " の武器を変更", () => openEquip(m, "w", ret));
       listBtn(body, m.name + " の防具を変更", () => openEquip(m, "a", ret));
@@ -1960,7 +1964,7 @@ function onStep() {
   G.steps++;
   if (G.blessing > 0) G.blessing--;
   if (G.buffs) for (const k of Object.keys(G.buffs)) { if (--G.buffs[k] <= 0) delete G.buffs[k]; }
-  if (G.steps % 20 === 0) for (const m of G.party) if (m.hp > 0) m.hunger = clamp(m.hunger - 1, 0, 100);
+  if (G.steps % 20 === 0) for (const m of G.party) if (m.hp > 0 && (!hasSword(m, 5) || G.steps % 40 === 0)) m.hunger = clamp(m.hunger - 1, 0, 100);
   for (const m of G.party) {
     if (m.hp <= 0) continue;
     if (m.hunger <= 0) { m.hp -= 1; if (m.hp <= 0) { m.hp = 0; logLine("dungeon-log", m.name + " は空腹で倒れた！", "bad"); } }
@@ -1975,7 +1979,7 @@ function onStep() {
     if (G.bossDown[G.dungeon || 1]) {
       const sw = SWORD_NAMES[G.dungeon || 1];
       G.swords.push(sw); saveGame();
-      modal("聖剣", "最奥の祭壇に、聖剣が安置されていた。\n\n⚔ 「" + sw + "」を手に入れた！\n所持している間、パーティ全員の基礎攻撃に +5 の加護（聖剣1本ごと）。\nさらに、ステータス画面の武器から誰か1人に装備させると、その人の攻撃 +" + SWORD_EQUIP_ATK + "。\n聖剣は売ることも捨てることもできない。", "assets/swords/" + SWORD_IMG[G.dungeon || 1] + ".jpg",
+      modal("聖剣", "最奥の祭壇に、聖剣が安置されていた。\n\n⚔ 「" + sw + "」を手に入れた！\n所持している間、パーティ全員の基礎攻撃に +5 の加護（聖剣1本ごと）。\nさらに、ステータス画面の武器から誰か1人に装備させると、その人の攻撃 +" + SWORD_EQUIP_ATK + "、さらに固有の力「" + SWORD_EFFECT[G.dungeon || 1] + "」。\n聖剣は売ることも捨てることもできない。", "assets/swords/" + SWORD_IMG[G.dungeon || 1] + ".jpg",
         [{ label:"探索に戻る", primary:true, fn:() => { showScreen("screen-dungeon"); renderDungeon(); } }]);
       return;
     }
@@ -2313,10 +2317,13 @@ function execAction(a, c) {
     const skill = c.kind === "sword" ? "剣" : "弓";
     if (Math.random() * 100 < hitChance(a, skill)) {
       if (c.kind === "sword") sfxSlash(); else sfxBow();
-      const dmg = physDamage(a, skill, c.kind === "sword" ? 10 : 9);
+      let dmg = physDamage(a, skill, c.kind === "sword" ? 10 : 9);
+      const crit = hasSword(a, 3) && Math.random() < 0.2;
+      if (crit) dmg = Math.round(dmg * 1.5);
       const elems = a.holyUntil && a.holyUntil >= G.steps ? ["光"] : ["通常"];
-      logLine("battle-log", a.name + " の " + skill + "攻撃（" + mon.parts[BTL.target].part + "狙い）！" + dmg + " ダメージ", "");
+      logLine("battle-log", a.name + " の " + skill + "攻撃（" + mon.parts[BTL.target].part + "狙い）！" + (crit ? "会心の一撃！" : "") + dmg + " ダメージ", crit ? "gold" : "");
       damageMonster(dmg, elems);
+      if (hasSword(a, 4)) { const h = Math.max(1, Math.floor(dmg / 4)); const before = a.hp; a.hp = Math.min(maxHp(a), a.hp + h); if (a.hp > before) logLine("battle-log", a.name + " は深淵の聖剣で命を吸った（HP +" + (a.hp - before) + "）", "good"); }
       gainSkillXp(a, skill, 10, "battle-log"); gainSkillXp(a, "観察", 4, "battle-log");
     } else { sfxMiss(); logLine("battle-log", a.name + " の " + skill + "攻撃は外れた", ""); }
     return;
@@ -2467,6 +2474,7 @@ function enemyTurn() {
   const t = pick(targets);
   let hit = 82; if (BTL.buffs["浮遊"] > 0) hit -= 20;
   if (Math.random() * 100 >= hit) { sfxMiss(); logLine("battle-log", BTL.mon.name + " の攻撃は " + t.name + " に当たらなかった", ""); return; }
+  if (hasSword(t, 6) && Math.random() < 0.1) { sfxMiss(); logLine("battle-log", t.name + " は霜華の聖剣で " + BTL.mon.name + " の攻撃を受け流した！", "good"); return; }
   let dmg = BTL.mon.atk - baseDef(t) - equipDef(t);
   if (t.hunger <= 30) dmg = Math.round(dmg * 1.1);
   if (BTL.buffs["防御"] > 0 || (G.buffs && G.buffs["防御"] > 0)) dmg *= 0.8;
@@ -2476,7 +2484,9 @@ function enemyTurn() {
   t.hp = Math.max(0, t.hp - dmg);
   sfxThud();
   logLine("battle-log", BTL.mon.name + " の攻撃！" + t.name + " に " + dmg + " ダメージ", "bad");
-  if (BTL.mon.layer >= 4 && Math.random() < 0.2 && t.hp > 0) { t.poison = true; logLine("battle-log", t.name + " は毒を受けた！", "bad"); }
+  if (BTL.mon.layer >= 4 && Math.random() < 0.2 && t.hp > 0) {
+    if (hasSword(t, 1)) logLine("battle-log", t.name + " は暁光の聖剣に守られ、毒を受けなかった", "good");
+    else { t.poison = true; logLine("battle-log", t.name + " は毒を受けた！", "bad"); } }
   if (t.hp <= 0) logLine("battle-log", t.name + " は倒れた！", "bad");
 }
 function endBattleToDungeon() { BTL = null; bgmSet("dungeon"); showScreen("screen-dungeon"); renderDungeon(); saveGame(); }
@@ -2493,6 +2503,7 @@ function victory() {
     if (DUN.layer === 5 && !G.bossDown[G.dungeon || 1]) { G.bossDown[G.dungeon || 1] = true; logLine("battle-log", "大物を倒した！最奥の聖剣の祭壇への道が開けた。", "gold"); }
   }
   for (const m of aliveMembers()) gainAdvXp(m, mon.xp, "battle-log");
+  for (const m of aliveMembers()) if (hasSword(m, 2) && m.hp < maxHp(m)) { const before = m.hp; m.hp = Math.min(maxHp(m), m.hp + 10); logLine("battle-log", m.name + " は樹冠の聖剣に癒された（HP +" + (m.hp - before) + "）", "good"); }
   const elems = BTL.lastElems.length ? BTL.lastElems : ["通常"];
   const ui = $("battle-ui"); ui.innerHTML = "";
   const h = document.createElement("h3"); h.textContent = "解体するメンバーを選ぶ（部位：" + mon.parts[BTL.target].part + " 狙い）"; ui.appendChild(h);
@@ -2743,7 +2754,7 @@ function init() {
 document.addEventListener("DOMContentLoaded", init);
 function dissect(m, mon, elems) {
   const lv = m.skills["解体"].lv;
-  const qty = 1 + (lv >= 4 ? 1 : 0) + (lv >= 8 ? 1 : 0);
+  const qty = 1 + (lv >= 4 ? 1 : 0) + (lv >= 8 ? 1 : 0) + (hasSword(m, 7) ? 1 : 0);
   const state = elems.includes("毒") ? "汚染" : elems.includes("氷雪") ? "凍結" : elems.includes("火") ? "焦げ" : "通常";
   let succ = 0; for (const e of elems) { if (["水","風","光"].includes(e)) succ += 5; if (["土","闇"].includes(e)) succ -= 5; }
   const light = elems.includes("光");
