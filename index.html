@@ -126,7 +126,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v0.90</div>
+  <div class="version-label">v0.91</div>
 </div>
 
 <!-- 街画面 -->
@@ -901,7 +901,11 @@ const ARMORS = [
   { name:"ミスリルメイル", def:12, price:4000 }, { name:"樹皮の鎧", def:17, price:8000 },
   { name:"蒼天の鎧", def:23, price:13000 }, { name:"深淵の鎧", def:30, price:20000 }
 ];
-function equipAtk(m) { return (m.equip && m.equip.w != null) ? WEAPONS[m.equip.w].atk : 0; }
+/* 聖剣も武器の枠に装備できる（v0.91）。武器の枠には WEAPONS の番号か、聖剣の名前（文字列）が入る */
+const SWORD_EQUIP_ATK = 32;
+function weaponItem(v) { return typeof v === "string" ? { name: v, atk: SWORD_EQUIP_ATK, sword: true } : WEAPONS[v]; }
+function equipAtk(m) { return (m.equip && m.equip.w != null) ? weaponItem(m.equip.w).atk : 0; }
+function freeSwords() { const used = new Set(G.party.map(p => p.equip && p.equip.w).filter(v => typeof v === "string")); return (G.swords || []).filter(n => !used.has(n)); }
 function equipDef(m) { return (m.equip && m.equip.a != null) ? ARMORS[m.equip.a].def : 0; }
 function unlockedParts() { return 1 + (part2Unlocked() ? 1 : 0) + (part3Unlocked() ? 1 : 0) + (part4Unlocked() ? 1 : 0) + (part5Unlocked() ? 1 : 0) + (part6Unlocked() ? 1 : 0) + (part7Unlocked() ? 1 : 0); }
 function gearStock() { return Math.min(8, unlockedParts() * 2); }
@@ -1401,18 +1405,27 @@ function openGearShop(kind) {
 function openEquip(m, kind, ret) {
   const isW = kind === "w";
   const items = isW ? WEAPONS : ARMORS;
+  const itemOf = v => isW ? weaponItem(v) : ARMORS[v];
+  // 外したものを戻す（聖剣は G.swords に残るので所持品へは戻さない）
+  const stash = v => { if (v != null && typeof v !== "string") G.gear.push({ kind, idx: v }); };
   if (!m.equip) m.equip = { w:null, a:null };
-  openList(m.name + " の" + (isW ? "武器" : "防具"), "現在：" + (m.equip[kind] != null ? items[m.equip[kind]].name : "なし"), body => {
-    if (m.equip[kind] != null) listBtn(body, "外す（" + items[m.equip[kind]].name + "）", () => {
-      G.gear.push({ kind, idx: m.equip[kind] }); m.equip[kind] = null; saveGame(); openStatus(ret);
+  openList(m.name + " の" + (isW ? "武器" : "防具"), "現在：" + (m.equip[kind] != null ? itemOf(m.equip[kind]).name : "なし"), body => {
+    if (m.equip[kind] != null) listBtn(body, "外す（" + itemOf(m.equip[kind]).name + "）", () => {
+      stash(m.equip[kind]); m.equip[kind] = null; saveGame(); openStatus(ret);
     });
     let any = false;
+    if (isW) for (const sw of freeSwords()) {
+      any = true;
+      listBtn(body, "⚔ " + sw + "（攻撃+" + SWORD_EQUIP_ATK + "）を装備", () => {
+        stash(m.equip.w); m.equip.w = sw; saveGame(); openStatus(ret);
+      }, { primary: true });
+    }
     G.gear.forEach((g, gi) => {
       if (g.kind !== kind) return; any = true;
       const it = items[g.idx];
       listBtn(body, it.name + "（" + (isW ? "攻撃+" + it.atk : "防御+" + it.def) + "）を装備", () => {
         G.gear.splice(gi, 1);
-        if (m.equip[kind] != null) G.gear.push({ kind, idx: m.equip[kind] });
+        stash(m.equip[kind]);
         m.equip[kind] = g.idx; saveGame(); openStatus(ret);
       });
     });
@@ -1514,14 +1527,14 @@ function openStatus(ret) {
       div.innerHTML = "<span class='nm'>" + m.name + "</span> <span class='muted'>" + titleText(m) + "／冒険者Lv" + m.advLv + "（XP " + m.xp + "）</span>" +
         "<div class='status-line'>HP " + m.hp + "/" + maxHp(m) + "　MP " + m.mp + "/" + maxMp(m) + "　満腹度 " + m.hunger + (m.poison ? "　毒" : "") + "</div>" +
         "<div class='status-line'>スキル：" + sk + "</div><div class='status-line'>魔法：" + mg + "</div><div class='status-line'>呪文：" + sp + "</div>" +
-        "<div class='status-line'>装備：武器 " + (m.equip && m.equip.w != null ? WEAPONS[m.equip.w].name + "（攻撃+" + WEAPONS[m.equip.w].atk + "）" : "なし") + "／防具 " + (m.equip && m.equip.a != null ? ARMORS[m.equip.a].name + "（防御+" + ARMORS[m.equip.a].def + "）" : "なし") + "</div>";
+        "<div class='status-line'>装備：武器 " + (m.equip && m.equip.w != null ? weaponItem(m.equip.w).name + "（攻撃+" + weaponItem(m.equip.w).atk + "）" : "なし") + "／防具 " + (m.equip && m.equip.a != null ? ARMORS[m.equip.a].name + "（防御+" + ARMORS[m.equip.a].def + "）" : "なし") + "</div>";
       body.appendChild(div);
       listBtn(body, m.name + " の武器を変更", () => openEquip(m, "w", ret));
       listBtn(body, m.name + " の防具を変更", () => openEquip(m, "a", ret));
     }
     const hS = document.createElement("h3"); hS.textContent = "聖剣・秘伝のスクロール"; body.appendChild(hS);
     const ps = document.createElement("p"); ps.className = "status-line";
-    ps.textContent = "聖剣：" + (G.swords && G.swords.length ? G.swords.join("／") + "（全員の基礎攻撃 +" + (G.swords.length * 5) + "）" : "未所持（各ダンジョン最奥の祭壇）") + "　秘伝のスクロール：" + (G.secretScrolls || 0) + "枚";
+    ps.textContent = "聖剣：" + (G.swords && G.swords.length ? G.swords.map(n => { const o = G.party.find(p => p.equip && p.equip.w === n); return n + (o ? "［" + o.name + "が装備］" : ""); }).join("／") + "（全員の基礎攻撃 +" + (G.swords.length * 5) + "、装備した人はさらに攻撃 +" + SWORD_EQUIP_ATK + "）" : "未所持（各ダンジョン最奥の祭壇）") + "　秘伝のスクロール：" + (G.secretScrolls || 0) + "枚";
     body.appendChild(ps);
     if (G.secretScrolls > 0) {
       listBtn(body, "秘伝のスクロールを使う（Lv4/5の呪文を1つ習得）", () => {
@@ -1960,7 +1973,7 @@ function onStep() {
     if (G.bossDown[G.dungeon || 1]) {
       const sw = SWORD_NAMES[G.dungeon || 1];
       G.swords.push(sw); saveGame();
-      modal("聖剣", "最奥の祭壇に、聖剣が安置されていた。\n\n⚔ 「" + sw + "」を手に入れた！\n所持している間、パーティ全員の基礎攻撃に +5 の加護（聖剣1本ごと）。", null,
+      modal("聖剣", "最奥の祭壇に、聖剣が安置されていた。\n\n⚔ 「" + sw + "」を手に入れた！\n所持している間、パーティ全員の基礎攻撃に +5 の加護（聖剣1本ごと）。\nさらに、ステータス画面の武器から誰か1人に装備させると、その人の攻撃 +" + SWORD_EQUIP_ATK + "。\n聖剣は売ることも捨てることもできない。", null,
         [{ label:"探索に戻る", primary:true, fn:() => { showScreen("screen-dungeon"); renderDungeon(); } }]);
       return;
     }
