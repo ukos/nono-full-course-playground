@@ -116,7 +116,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v0.83</div>
+  <div class="version-label">v0.84</div>
 </div>
 
 <!-- 街画面 -->
@@ -1712,6 +1712,15 @@ function drawView() {
   const cv = $("view"); const ctx = cv.getContext("2d");
   const W = cv.width, H = cv.height;
   drawViewBG(ctx, W, H, DUN.layer);
+  /* 壁は不透過（v0.84）： 敷いた背景を写し取り、壁面をその背景で塗りつぶしてから線を描く */
+  let wallFill = "#000";
+  if (typeof document !== "undefined" && document.createElement && ctx.createPattern) {
+    if (!drawView._snap) drawView._snap = document.createElement("canvas");
+    const snap = drawView._snap;
+    if (snap.width !== W || snap.height !== H) { snap.width = W; snap.height = H; }
+    const sctx = snap.getContext && snap.getContext("2d");
+    if (sctx) { sctx.clearRect(0, 0, W, H); sctx.drawImage(cv, 0, 0); wallFill = ctx.createPattern(snap, "no-repeat") || "#000"; }
+  }
   const px = DUN.x + 0.5, py = DUN.y + 0.5;
   const ang = DUN.dir * Math.PI / 2 - Math.PI / 2; // 北=-90°
   const dx = Math.cos(ang), dy = Math.sin(ang);
@@ -1731,33 +1740,69 @@ function drawView() {
     if (cz < 0.15) return null;
     return [W/2 + (cs / cz) * scale * 0.5 / Math.tan(fov/2) * 1.6, H/2 - ((wz - 0.5) / cz) * scale * 0.5 / Math.tan(fov/2) * 1.6, cz];
   }
-  function line(a, b, alpha) {
-    if (!a || !b) return;
-    ctx.strokeStyle = "rgba(255,255,255," + alpha + ")"; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  const NEAR = 0.15, K = scale * 0.5 / Math.tan(fov/2) * 1.6;
+  function cam(wx, wy, wz) { const cx = wx - px, cy = wy - py; return [-cx * dy + cy * dx, wz, cx * dx + cy * dy]; }
+  function scr(v) { return [W/2 + (v[0] / v[2]) * K, H/2 - ((v[1] - 0.5) / v[2]) * K]; }
+  function lerpN(a, b) { const t = (NEAR - a[2]) / (b[2] - a[2]); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, NEAR]; }
+  // 壁面（四角形）をニア面で切り取り、画面座標の多角形にする
+  function clipPoly(vs) {
+    const out = [];
+    for (let i = 0; i < vs.length; i++) {
+      const a = vs[i], b = vs[(i + 1) % vs.length];
+      const ain = a[2] >= NEAR, bin = b[2] >= NEAR;
+      if (ain) out.push(a);
+      if (ain !== bin) out.push(lerpN(a, b));
+    }
+    return out.map(scr);
   }
-  for (const c of cells) {
+  function seg(a, b, alpha) {
+    if (a[2] < NEAR && b[2] < NEAR) return;
+    if (a[2] < NEAR) a = lerpN(a, b); else if (b[2] < NEAR) b = lerpN(b, a);
+    const p = scr(a), q = scr(b);
+    ctx.strokeStyle = "rgba(255,255,255," + alpha + ")"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+  }
+  // 特殊マスのマーカー（壁と同じ奥→手前の順に描き、手前の壁で隠れるようにする）
+  const marks = [];
+  function addMark(x, y, ch, color) {
+    const v = cam(x + 0.5, y + 0.5, 0);
+    if (v[2] < NEAR) return;
+    marks.push({ cz: v[2] - 0.01, v, ch, color });
+  }
+  addMark(DUN.start[0], DUN.start[1], "▲上", "#9fe870");
+  if (DUN.layer < 5) addMark(DUN.goal[0], DUN.goal[1], "▼下", "#ffd968");
+  else addMark(DUN.goal[0], DUN.goal[1], "剣", "#ffd968");
+  for (const k of Object.keys(DUN.events)) { const [ex, ey] = k.split(",").map(Number); addMark(ex, ey, "✦", "#7ec8ff"); }
+  for (const k of DUN.camps) { const [ex, ey] = k.split(",").map(Number); addMark(ex, ey, "△", "#ffb37e"); }
+  if (DUN.mapPos) addMark(DUN.mapPos[0], DUN.mapPos[1], "図", "#7ec8ff");
+  const items = cells.map(c => ({ cz: c.cz, cell: c })).concat(marks);
+  items.sort((a, b) => b.cz - a.cz);
+  ctx.font = "16px sans-serif"; ctx.textAlign = "center";
+  for (const it of items) {
+    if (!it.cell) {
+      const p = scr(it.v);
+      ctx.fillStyle = it.color; ctx.fillText(it.ch, p[0], p[1]);
+      continue;
+    }
+    const c = it.cell;
     const x0 = c.x, y0 = c.y, x1 = c.x + 1, y1 = c.y + 1;
     const sides = [ [x0,y0,x1,y0,0,-1], [x1,y0,x1,y1,1,0], [x1,y1,x0,y1,0,1], [x0,y1,x0,y0,-1,0] ];
+    const alpha = clamp(1.05 - c.cz * 0.1, 0.12, 1);
     for (const s of sides) {
       if (cellAt(c.x + s[4], c.y + s[5]) === 1) continue;
-      const a = proj(s[0], s[1], 0), b = proj(s[2], s[3], 0), a2 = proj(s[0], s[1], 1), b2 = proj(s[2], s[3], 1);
-      const alpha = clamp(1.05 - c.cz * 0.1, 0.12, 1);
-      line(a, b, alpha); line(a2, b2, alpha); line(a, a2, alpha); line(b, b2, alpha);
+      // 自分側を向いていない面（裏面）は描かない
+      const fx = c.x + 0.5 + s[4] * 0.5, fy = c.y + 0.5 + s[5] * 0.5;
+      if ((px - fx) * s[4] + (py - fy) * s[5] <= 0) continue;
+      const a = cam(s[0], s[1], 0), b = cam(s[2], s[3], 0), a2 = cam(s[0], s[1], 1), b2 = cam(s[2], s[3], 1);
+      const poly = clipPoly([a, b, b2, a2]);
+      if (poly.length < 3) continue;
+      ctx.fillStyle = wallFill;
+      ctx.beginPath(); ctx.moveTo(poly[0][0], poly[0][1]);
+      for (let i = 1; i < poly.length; i++) ctx.lineTo(poly[i][0], poly[i][1]);
+      ctx.closePath(); ctx.fill();
+      seg(a, b, alpha); seg(a2, b2, alpha); seg(a, a2, alpha); seg(b, b2, alpha);
     }
   }
-  // 特殊マスのマーカー
-  ctx.font = "16px sans-serif"; ctx.textAlign = "center";
-  function marker(x, y, ch, color) {
-    const p = proj(x + 0.5, y + 0.5, 0); if (!p) return;
-    ctx.fillStyle = color; ctx.fillText(ch, p[0], p[1]);
-  }
-  marker(DUN.start[0], DUN.start[1], "▲上", "#9fe870");
-  if (DUN.layer < 5) marker(DUN.goal[0], DUN.goal[1], "▼下", "#ffd968");
-  else marker(DUN.goal[0], DUN.goal[1], "剣", "#ffd968");
-  for (const k of Object.keys(DUN.events)) { const [ex, ey] = k.split(",").map(Number); marker(ex, ey, "✦", "#7ec8ff"); }
-  for (const k of DUN.camps) { const [ex, ey] = k.split(",").map(Number); marker(ex, ey, "△", "#ffb37e"); }
-  if (DUN.mapPos) marker(DUN.mapPos[0], DUN.mapPos[1], "図", "#7ec8ff");
 }
 /* ミニマップ（C案: 訪問済みは最初から表示、フロアの地図を拾うと全域表示） */
 function drawMinimap() {
