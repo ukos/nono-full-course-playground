@@ -128,7 +128,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.10</div>
+  <div class="version-label">v1.11</div>
 </div>
 
 <!-- 街画面 -->
@@ -2437,8 +2437,9 @@ function renderBattle() {
   const cg = document.createElement("div"); cg.className = "grid-cmds"; ui.appendChild(cg);
   const addBtn = (label, fn, dis) => { const b = document.createElement("button"); b.className = "btn"; b.textContent = label; b.disabled = !!dis; b.onclick = fn; cg.appendChild(b); };
   addBtn("剣で攻撃", () => pushCmd(actor, { kind:"sword" }));
-  addBtn("弓で攻撃", () => pushCmd(actor, { kind:"bow" }));
   addBtn("魔法", () => renderMagicMenu(actor));
+  // v1.11： 弓の攻撃は廃止。前のメンバーの選択に戻る（そのメンバーのコマンドは取り消し）
+  addBtn("もどる", () => { if (BTL.cmdIdx <= 0) return; BTL.cmds.pop(); BTL.cmdIdx--; renderBattle(); }, BTL.cmdIdx <= 0);
   addBtn("防御", () => pushCmd(actor, { kind:"defend" }));
   addBtn("食べる（野草・保存食）", () => renderEatMenu(actor));
   addBtn("逃げる", () => pushCmd(actor, { kind:"flee" }));
@@ -2455,7 +2456,7 @@ function renderEatMenu(actor) {
   G.inv.forEach((it, i) => {
     if (it.name === "野草" || it.state === "保存") { if (it.state === "汚染" || it.state === "腐敗") return; any = true;
       const b = document.createElement("button"); b.className = "btn"; b.textContent = it.name + "（" + it.state + "）";
-      b.onclick = () => pushCmd(actor, { kind:"eat", idx:i }); ui.appendChild(b); }
+      b.onclick = () => pushCmd(actor, { kind:"eat", idx:i, item:it }); ui.appendChild(b); }
   });
   if (!any) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "食べられるものがありません。"; ui.appendChild(p); }
   const back = document.createElement("button"); back.className = "btn"; back.textContent = "戻る"; back.onclick = renderBattle; ui.appendChild(back);
@@ -2623,8 +2624,11 @@ function execAction(a, c) {
   }
   if (c.kind === "defend") { a.defending = true; logLine("battle-log", a.name + " は防御の構えをとっている", ""); return; }
   if (c.kind === "eat") {
-    const it = G.inv[c.idx]; if (!it) return;
-    G.inv.splice(c.idx, 1);
+    // 選んだ素材そのものを食べる（同じターンに先に誰かが食べて並びがずれても取り違えない、v1.11）
+    const idx = c.item ? G.inv.indexOf(c.item) : c.idx;
+    const it = G.inv[idx];
+    if (!it) { logLine("battle-log", a.name + " は食べようとしたが、もう残っていなかった", ""); return; }
+    G.inv.splice(idx, 1);
     const heal = it.name === "野草" ? 10 : 15;
     a.hp = Math.min(maxHp(a), a.hp + heal); a.hunger = clamp(a.hunger + 10, 0, 100);
     logLine("battle-log", a.name + " は " + it.name + " を食べた（HP +" + heal + "）", "good");
