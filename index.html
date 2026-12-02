@@ -69,11 +69,11 @@
   .grid2 .btn { text-align: center; }
   .strip-wrap { display: flex; gap: 6px; align-items: stretch; margin: 6px 0; min-width: 0; max-width: 100%; }
   .member-strip { display: flex; gap: 6px; flex: 1; min-width: 0; }
-  .mini-card { flex: 1 1 0; width: 0; border: 1px solid #444; border-radius: 6px; padding: 5px 7px; background: #0d0d0d; min-width: 0; overflow: hidden; }
+  .mini-card { flex: 1 1 0; width: 0; border: 1px solid #444; border-radius: 6px; padding: 5px 6px; background: #0d0d0d; min-width: 0; overflow: hidden; }
   .mini-card .nm { font-size: 13px; color: #fff; font-weight: bold; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .mini-card .mc-line1 { display: flex; justify-content: space-between; align-items: baseline; white-space: nowrap; overflow: hidden; font-size: 11px; color: #ccc; }
   .mini-card .mc-hunger { margin-left: auto; padding-left: 4px; flex: none; }
-  .mini-card .mc-line2 { font-size: 11px; color: #bbb; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+  .mini-card .mc-line2 { font-size: 11px; color: #bbb; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; letter-spacing: -0.2px; }
   .mini-card.down { opacity: 0.55; }
   .strip-next { width: 34px; flex: none; text-align: center; }
   .grid-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -126,7 +126,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v0.89</div>
+  <div class="version-label">v0.90</div>
 </div>
 
 <!-- 街画面 -->
@@ -1122,7 +1122,7 @@ function miniCard(m) {
   const div = document.createElement("div"); div.className = "mini-card" + (m.hp <= 0 ? " down" : "");
   const weak = m.hunger <= 30 ? " 弱" : "";
   div.innerHTML = "<div class='mc-line1'><span class='nm'>" + m.name + "</span>" + (m.poison ? " <span>毒</span>" : "") + "<span class='mc-hunger'>満腹 " + m.hunger + weak + "</span></div>" +
-    "<div class='mc-line2'>HP " + m.hp + "/" + maxHp(m) + "</div><div class='mc-line2'>MP " + m.mp + "/" + maxMp(m) + "</div>";
+    "<div class='mc-line2'>HP " + m.hp + "/" + maxHp(m) + " MP " + m.mp + "/" + maxMp(m) + "</div>";
   return div;
 }
 function memberStrip(containerId, pageKey) {
@@ -1141,7 +1141,18 @@ function memberStrip(containerId, pageKey) {
     wrap.appendChild(b);
   }
   box.appendChild(wrap);
+  fitMiniCards(box); requestAnimationFrame(() => fitMiniCards(box));
 }
+/* HP・MP の行は1行のまま、カード幅に収まらないときだけ文字を小さくする（v0.90） */
+function fitMiniCards(root) {
+  for (const el of root.querySelectorAll(".mini-card .mc-line2")) {
+    el.style.fontSize = "";
+    if (!el.clientWidth) continue;
+    let size = parseFloat(getComputedStyle(el).fontSize) || 11;
+    while (el.scrollWidth > el.clientWidth + 0.5 && size > 7) { size -= 0.5; el.style.fontSize = size + "px"; }
+  }
+}
+window.addEventListener("resize", () => { for (const id of ["base-members","dungeon-members","battle-members","dissect-members"]) { const b = $(id); if (b) fitMiniCards(b); } });
 function renderBase() {
   bgmSet("town");
   showScreen("screen-base");
