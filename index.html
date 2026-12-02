@@ -128,7 +128,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.08</div>
+  <div class="version-label">v1.09</div>
 </div>
 
 <!-- 街画面 -->
@@ -834,6 +834,10 @@ const RECIPES7 = [
  ["月核の月釜","base",["月核","城岩塊","水"],5,80,0,30,null,false,"d315-moon-core-pot"]
 ].map((r, i) => ({ id:"z"+(i+1), name:r[0], place:r[1], needs:r[2], diff:r[3], hp:r[4], mp:r[5], hunger:r[6], buff:r[7], star:r[8], img:r[9] }));
 const RECIPES_BY_PART = { 1: RECIPES, 2: RECIPES2, 3: RECIPES3, 4: RECIPES4, 5: RECIPES5, 6: RECIPES6, 7: RECIPES7 };
+/* 料理の適正調理Lv（v1.09）： （部−1）＋難易度×0.8 を四捨五入（1〜10）。★は第一部4〜第七部10と1部ごとに上がる。
+   レシピを思いつく条件・成功率の基準・調理の経験値に使う */
+function recipePart(r) { return { r:1, u:2, v:3, w:4, x:5, y:6, z:7 }[r.id.charAt(0)] || 1; }
+function recipeReqLv(r) { return clamp(Math.round((recipePart(r) - 1) + r.diff * 0.8), 1, 10); }
 const RECIPES_ALL = RECIPES.concat(RECIPES2, RECIPES3, RECIPES4, RECIPES5, RECIPES6, RECIPES7);
 function recipeById(id) { return RECIPES_ALL.find(r => r.id === id); }
 /* 呪文: [名前, 属性, Lv, 型] 型: 単=攻撃単体 全=攻撃全体 回単/回全=回復 状=状態 補=補助 移=移動・探索 召=召喚 */
@@ -1080,7 +1084,7 @@ function checkSpark(matName) {
   for (const r of RECIPES_ALL) {
     if (G.knownRecipes.includes(r.id)) continue;
     if (!r.needs.includes(matName)) continue;
-    if (cookLv >= r.diff * 2 && r.needs.every(n => n === "水" || countItem(n) > 0 || n === matName)) {
+    if (cookLv >= recipeReqLv(r) && r.needs.every(n => n === "水" || countItem(n) > 0 || n === matName)) {
       G.knownRecipes.push(r.id); G.hints[r.id] = true;
       logLine("dungeon-log", "💡 レシピを思いついた！「" + r.name + "」", "gold");
       logLine("battle-log", "💡 レシピを思いついた！「" + r.name + "」", "gold");
@@ -1093,7 +1097,7 @@ function recheckSparks(logId) {
   const cookLv = bestSkill("調理"), got = [];
   for (const r of RECIPES_ALL) {
     if (G.knownRecipes.includes(r.id)) continue;
-    if (cookLv < r.diff * 2) continue;
+    if (cookLv < recipeReqLv(r)) continue;
     if (!r.needs.every(n => n === "水" || countItem(n) > 0)) continue;
     G.knownRecipes.push(r.id); G.hints[r.id] = true; got.push(r.name);
     if (logId) logLine(logId, "💡 レシピを思いついた！「" + r.name + "」", "gold");
@@ -1106,9 +1110,9 @@ function sparkBlockedByLv() {
   const cookLv = bestSkill("調理"), by = {};
   for (const r of RECIPES_ALL) {
     if (G.knownRecipes.includes(r.id)) continue;
-    if (cookLv >= r.diff * 2) continue;
+    if (cookLv >= recipeReqLv(r)) continue;
     if (!r.needs.every(n => n === "水" || countItem(n) > 0)) continue;
-    const need = r.diff * 2; by[need] = (by[need] || 0) + 1;
+    const need = recipeReqLv(r); by[need] = (by[need] || 0) + 1;
   }
   return Object.keys(by).map(Number).sort((a, b) => a - b).map(lv => [lv, by[lv]]);
 }
@@ -1284,7 +1288,7 @@ function openCook(place) {
   }, atBase ? "screen-base" : "screen-dungeon");
 }
 function chooseCook(r, place) {
-  openList("誰が作る？", r.name + "（難易度" + r.diff + "／適正調理Lv" + (r.diff * 2) + "）　使う素材：" + cookNeedsText(r, place), body => {
+  openList("誰が作る？", r.name + "（難易度" + r.diff + "／適正調理Lv" + recipeReqLv(r) + "）　使う素材：" + cookNeedsText(r, place), body => {
     for (const m of aliveMembers()) {
       const rate = cookRate(m, r, place);
       listBtn(body, m.name + "（調理Lv" + m.skills["調理"].lv + "／成功率 " + rate + "%）", () => doCook(m, r, place));
@@ -1292,7 +1296,7 @@ function chooseCook(r, place) {
   }, () => openCook(place));
 }
 function cookRate(cook, r, place) {
-  let rate = 80 + (cook.skills["調理"].lv - r.diff * 2) * 10;
+  let rate = 80 + (cook.skills["調理"].lv - recipeReqLv(r)) * 10;
   if (place === "base") rate += 20;
   let mod = 0;
   for (const n of r.needs) { const i = findItemIdx(n); if (i >= 0) mod += G.inv[i].succ; }
@@ -1328,7 +1332,7 @@ function doCook(cook, r, place) {
   }
   let buffText = "";
   if (r.buff && factor > 0) { G.buffs = G.buffs || {}; G.buffs[r.buff] = 60; buffText = "\n" + r.buff + "バフ（60歩）"; }
-  gainSkillXp(cook, "調理", success ? 15 : 5, atBase ? "dungeon-log" : "dungeon-log");
+  gainSkillXp(cook, "調理", success ? 10 + recipeReqLv(r) * 2 : 5, "dungeon-log");   // v1.09： 適正Lvの高い料理ほど多い
   const firstTime = !G.cookedRecipes.includes(r.id);
   if (success && firstTime) G.cookedRecipes.push(r.id);
   if (success && !firstTime && !G.cookedRecipes.includes(r.id)) G.cookedRecipes.push(r.id);
@@ -1498,15 +1502,15 @@ function openCookbookGroup(d, key, back) {
       const known = G.knownRecipes.includes(r.id), cooked = G.cookedRecipes.includes(r.id);
       const div = document.createElement("div"); div.className = "member-card";
       if (known) {
-        div.innerHTML = "<span class='nm'>" + (r.star ? "<span class='star'>★</span>" : "") + r.name + "</span> <span class='muted'>" + (r.place === "base" ? "拠点" : "キャンプ") + "／難易度" + r.diff + (cooked ? "／調理済" : "") + "</span>" +
+        div.innerHTML = "<span class='nm'>" + (r.star ? "<span class='star'>★</span>" : "") + r.name + "</span> <span class='muted'>" + (r.place === "base" ? "拠点" : "キャンプ") + "／難易度" + r.diff + "／適正調理Lv" + recipeReqLv(r) + (cooked ? "／調理済" : "") + "</span>" +
           "<div class='status-line'>材料：" + r.needs.join("・") + "</div>" +
           "<div class='status-line'>効果：HP " + (r.hp >= 999 ? "全回復" : "+" + r.hp) + (r.mp ? "／MP +" + r.mp : "") + "／満腹度 +" + r.hunger + (r.buff ? "／" + r.buff + "バフ" : "") + "</div>";
         const img = document.createElement("img"); img.src = "assets/dishes/" + r.img + ".jpg"; img.className = "monster-img"; img.style.marginTop = "6px"; img.loading = "lazy";
         if (!cooked) img.classList.add("silhouette");
         div.appendChild(img);
       } else {
-        div.innerHTML = "<span class='nm'>？？？</span> <span class='muted'>" + (r.place === "base" ? "拠点" : "キャンプ") + "／難易度" + r.diff + "</span>" +
-          "<div class='status-line'>材料のヒント：" + r.needs.map(n => n[0] + "…").join("・") + "（素材を手に入れ、調理Lvが適正に達すると思いつきます）</div>";
+        div.innerHTML = "<span class='nm'>？？？</span> <span class='muted'>" + (r.place === "base" ? "拠点" : "キャンプ") + "／難易度" + r.diff + "／適正調理Lv" + recipeReqLv(r) + "</span>" +
+          "<div class='status-line'>材料のヒント：" + r.needs.map(n => n[0] + "…").join("・") + "（素材がそろい、パーティ最高の調理Lvが適正Lvに達すると思いつきます）</div>";
       }
       body.appendChild(div);
     }
