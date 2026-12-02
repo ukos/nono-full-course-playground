@@ -126,7 +126,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v0.88</div>
+  <div class="version-label">v0.89</div>
 </div>
 
 <!-- 街画面 -->
@@ -491,7 +491,7 @@ function part4Unlocked() { return RECIPES3.filter(r => r.star).every(r => G.cook
 function part5Unlocked() { return RECIPES4.filter(r => r.star).every(r => G.cookedRecipes.includes(r.id)); }
 function part6Unlocked() { return RECIPES5.filter(r => r.star).every(r => G.cookedRecipes.includes(r.id)); }
 function part7Unlocked() { return RECIPES6.filter(r => r.star).every(r => G.cookedRecipes.includes(r.id)); }
-// レシピ: [名前, 場所(camp/base), [食材...], 難易度, HP, MP, 空腹, バフ, ★, 画像]
+// レシピ: [名前, 場所(camp/base), [食材...], 難易度, HP, MP, 満腹度, バフ, ★, 画像]
 const RECIPES = [
  ["ゼリーの冷やし鉢","camp",["ゼリー膜"],1,20,0,10,null,false,"d01-chilled-jelly"],
  ["モール肉の串焼き","camp",["モール肉"],1,45,0,20,null,false,"d02-mole-skewers"],
@@ -1121,7 +1121,7 @@ const stripPage = {};
 function miniCard(m) {
   const div = document.createElement("div"); div.className = "mini-card" + (m.hp <= 0 ? " down" : "");
   const weak = m.hunger <= 30 ? " 弱" : "";
-  div.innerHTML = "<div class='mc-line1'><span class='nm'>" + m.name + "</span>" + (m.poison ? " <span>毒</span>" : "") + "<span class='mc-hunger'>空腹 " + m.hunger + weak + "</span></div>" +
+  div.innerHTML = "<div class='mc-line1'><span class='nm'>" + m.name + "</span>" + (m.poison ? " <span>毒</span>" : "") + "<span class='mc-hunger'>満腹 " + m.hunger + weak + "</span></div>" +
     "<div class='mc-line2'>HP " + m.hp + "/" + maxHp(m) + "</div><div class='mc-line2'>MP " + m.mp + "/" + maxMp(m) + "</div>";
   return div;
 }
@@ -1230,7 +1230,7 @@ function doCook(cook, r, place) {
   const part = { r:1, u:2, v:3, w:4, x:5, y:6, z:7 }[r.id.charAt(0)] || 1;
   const stars = RECIPES_BY_PART[part].filter(x => x.star && G.cookedRecipes.includes(x.id)).length;
   const COURSE_LABEL = { 1:"伝説のフルコース", 2:"大樹のフルコース", 3:"天空のフルコース", 4:"深海のフルコース", 5:"砂海のフルコース", 6:"氷結のフルコース", 7:"月夜のフルコース" };
-  let text = r.name + " が完成した！\n" + resultText + "\nパーティ全員：HP +" + (hp >= 999 ? "全回復" : hp) + (mp ? "／MP +" + mp : "") + "／空腹 +" + hunger + buffText;
+  let text = r.name + " が完成した！\n" + resultText + "\nパーティ全員：HP +" + (hp >= 999 ? "全回復" : hp) + (mp ? "／MP +" + mp : "") + "／満腹度 +" + hunger + buffText;
   if (r.star && success) text += "\n\n★" + COURSE_LABEL[part] + " " + stars + "/5";
   const DONE_KEY = { 1:"fullCourseDone", 2:"fullCourse2Done", 3:"fullCourse3Done", 4:"fullCourse4Done", 5:"fullCourse5Done", 6:"fullCourse6Done", 7:"fullCourse7Done" }[part];
   const DONE_IMG = { 1:"d30-grilled-champions-heart", 2:"d85-tree-heart-grill", 3:"d118-sky-heart-grill", 4:"d163-trench-heart-grill", 5:"d208-sand-heart-grill", 6:"d253-frozen-heart-grill", 7:"d298-moon-heart-grill" }[part];
@@ -1308,7 +1308,7 @@ function openCookbook(ret, tab) {
         if (known) {
           div.innerHTML = "<span class='nm'>" + (r.star ? "<span class='star'>★</span>" : "") + r.name + "</span> <span class='muted'>" + (r.place === "base" ? "拠点" : "キャンプ") + "／難易度" + r.diff + (cooked ? "／調理済" : "") + "</span>" +
             "<div class='status-line'>材料：" + r.needs.join("・") + "</div>" +
-            "<div class='status-line'>効果：HP " + (r.hp >= 999 ? "全回復" : "+" + r.hp) + (r.mp ? "／MP +" + r.mp : "") + "／空腹 +" + r.hunger + (r.buff ? "／" + r.buff + "バフ" : "") + "</div>";
+            "<div class='status-line'>効果：HP " + (r.hp >= 999 ? "全回復" : "+" + r.hp) + (r.mp ? "／MP +" + r.mp : "") + "／満腹度 +" + r.hunger + (r.buff ? "／" + r.buff + "バフ" : "") + "</div>";
           const img = document.createElement("img"); img.src = "assets/dishes/" + r.img + ".jpg"; img.className = "monster-img"; img.style.marginTop = "6px"; img.loading = "lazy";
           if (!cooked) img.classList.add("silhouette");
           div.appendChild(img);
@@ -1486,7 +1486,7 @@ function doInn() {
   const spoiled = advanceDay();
   for (const m of G.party) { m.hp = maxHp(m); m.mp = maxMp(m); m.hunger = 100; m.poison = false; }
   saveGame();
-  modal("宿屋", "一泊した（" + cost + "G）。" + G.day + "日目になった。全員の HP・MP・空腹が全回復した。" + (spoiled ? "\n素材 " + spoiled + " 個が腐ってしまった…" : ""), null, [{ label:"戻る", primary:true, fn:renderBase }]);
+  modal("宿屋", "一泊した（" + cost + "G）。" + G.day + "日目になった。全員の HP・MP・満腹度が全回復した。" + (spoiled ? "\n素材 " + spoiled + " 個が腐ってしまった…" : ""), null, [{ label:"戻る", primary:true, fn:renderBase }]);
 }
 /* 神殿 */
 function openTemple() {
@@ -1501,7 +1501,7 @@ function openStatus(ret) {
       const mg = Object.keys(m.magic).map(s => s + " Lv" + m.magic[s].lv).join("／") || "なし";
       const sp = m.spells.length ? m.spells.join("・") : "なし";
       div.innerHTML = "<span class='nm'>" + m.name + "</span> <span class='muted'>" + titleText(m) + "／冒険者Lv" + m.advLv + "（XP " + m.xp + "）</span>" +
-        "<div class='status-line'>HP " + m.hp + "/" + maxHp(m) + "　MP " + m.mp + "/" + maxMp(m) + "　空腹 " + m.hunger + (m.poison ? "　毒" : "") + "</div>" +
+        "<div class='status-line'>HP " + m.hp + "/" + maxHp(m) + "　MP " + m.mp + "/" + maxMp(m) + "　満腹度 " + m.hunger + (m.poison ? "　毒" : "") + "</div>" +
         "<div class='status-line'>スキル：" + sk + "</div><div class='status-line'>魔法：" + mg + "</div><div class='status-line'>呪文：" + sp + "</div>" +
         "<div class='status-line'>装備：武器 " + (m.equip && m.equip.w != null ? WEAPONS[m.equip.w].name + "（攻撃+" + WEAPONS[m.equip.w].atk + "）" : "なし") + "／防具 " + (m.equip && m.equip.a != null ? ARMORS[m.equip.a].name + "（防御+" + ARMORS[m.equip.a].def + "）" : "なし") + "</div>";
       body.appendChild(div);
@@ -2040,19 +2040,19 @@ function openEvent(ev, key) {
       else { const got = gainGather("野草", 1 + rnd(3) + gatherBonus(), L); done("食べられる野草の群生地。野草を " + got + " 個採取した。（野草は生で食べられます：HP+10）"); }
       break; }
     case "field": { const got = gainGather("畑の野菜", 2 + rnd(2) + gatherBonus(), L); done("誰かの畑。手入れの行き届いた畑から、畑の野菜を " + got + " 個分けてもらった。全部は取らず、畑は残した。"); break; }
-    case "tree": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("花と大樹の広場で休憩した。全員の HP +20・空腹 +10。"); break;
+    case "tree": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("花と大樹の広場で休憩した。全員の HP +20・満腹度 +10。"); break;
     case "mirror": { const ms = curMons().filter(m => m.layer === L); const t = pick(ms); for (const m of aliveMembers()) gainSkillXp(m, "観察", 15, "dungeon-log"); done("水鏡の大広間。水面に " + t.name + " の姿が映り、弱点を看破した（" + t.parts.map(p => p.part).join("・") + "）。観察の経験値を得た。"); break; }
-    case "rootshall": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("根の広間で休憩した。全員の HP +20・空腹 +10。"); break;
+    case "rootshall": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("根の広間で休憩した。全員の HP +20・満腹度 +10。"); break;
     case "hollowshrine": G.blessing = 60; done("樹洞の祠に祈りを捧げた。恵み（60歩の間、全スキルの経験値 +20%）を受けた。"); break;
     case "ringhall": { const ms = curMons().filter(m => m.layer === L); const t = pick(ms); for (const m of aliveMembers()) gainSkillXp(m, "観察", 15, "dungeon-log"); done("年輪の大広間。年輪の紋様に " + t.name + " の姿が浮かび、弱点を看破した（" + t.parts.map(p => p.part).join("・") + "）。観察の経験値を得た。"); break; }
     case "lookout": for (const m of aliveMembers()) { m.mp = Math.min(maxMp(m), m.mp + 10); gainSkillXp(m, "観察", 10, "dungeon-log"); } done("枝の見晴らし台。葉の海と空を望み、心が晴れた。全員の MP +10、観察の経験値を得た。"); break;
     case "summit": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 30); m.mp = Math.min(maxMp(m), m.mp + 15); } done("樹冠の頂。雲海の上の光に包まれた。全員の HP +30・MP +15。"); break;
-    case "skygate": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("雲海の大鳥居の前で休憩した。全員の HP +20・空腹 +10。"); break;
+    case "skygate": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("雲海の大鳥居の前で休憩した。全員の HP +20・満腹度 +10。"); break;
     case "skycorridor": { const ms = curMons().filter(m => m.layer === L); const t = pick(ms); for (const m of aliveMembers()) gainSkillXp(m, "観察", 15, "dungeon-log"); done("風化の大回廊。風に削られたレリーフに " + t.name + " の姿が残り、弱点を看破した（" + t.parts.map(p => p.part).join("・") + "）。観察の経験値を得た。"); break; }
     case "skygarden": for (const m of aliveMembers()) m.hp = Math.min(maxHp(m), m.hp + 25); done("天空の噴水庭園。澄んだ噴水の水しぶきに癒された。全員の HP +25。"); break;
     case "startower": for (const m of aliveMembers()) { m.mp = Math.min(maxMp(m), m.mp + 10); gainSkillXp(m, "観察", 10, "dungeon-log"); } done("星詠みの塔頂。星図と望遠鏡が残されていた。全員の MP +10、観察の経験値を得た。"); break;
     case "skydining": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 30); m.mp = Math.min(maxMp(m), m.mp + 15); } done("蒼天の食卓跡。雲の上の静けさに包まれた。全員の HP +30・MP +15。"); break;
-    case "tidegate": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("潮だまりの大鳥居の前で休憩した。全員の HP +20・空腹 +10。"); break;
+    case "tidegate": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("潮だまりの大鳥居の前で休憩した。全員の HP +20・満腹度 +10。"); break;
     case "coralcorridor": { const ms = curMons().filter(m => m.layer === L); const t = pick(ms); for (const m of aliveMembers()) gainSkillXp(m, "観察", 15, "dungeon-log"); done("珊瑚の大回廊。珊瑚に刻まれた紋様に " + t.name + " の姿が浮かび、弱点を看破した（" + t.parts.map(p => p.part).join("・") + "）。観察の経験値を得た。"); break; }
     case "treasury": {
       const mats = layerMats(L); let got = [];
@@ -2063,7 +2063,7 @@ function openEvent(ev, key) {
       break; }
     case "abyssaltar": G.blessing = 60; done("深淵の大祭壇に祈りを捧げた。恵み（60歩の間、全スキルの経験値 +20%）を受けた。"); break;
     case "trenchthrone": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 30); m.mp = Math.min(maxMp(m), m.mp + 15); } done("海溝の玉座。深海の静寂と微かな光に包まれた。全員の HP +30・MP +15。"); break;
-    case "oasisspring": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("オアシスの大泉で休憩した。全員の HP +20・空腹 +10。"); break;
+    case "oasisspring": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("オアシスの大泉で休憩した。全員の HP +20・満腹度 +10。"); break;
     case "sandcorridor": { const ms = curMons().filter(m => m.layer === L); const t = pick(ms); for (const m of aliveMembers()) gainSkillXp(m, "観察", 15, "dungeon-log"); done("砂塵の大回廊。砂に埋もれたレリーフに " + t.name + " の姿が残り、弱点を看破した（" + t.parts.map(p => p.part).join("・") + "）。観察の経験値を得た。"); break; }
     case "buriedtreasury": {
       const mats = layerMats(L); let got = [];
@@ -2074,7 +2074,7 @@ function openEvent(ev, key) {
       break; }
     case "tombdoor": G.blessing = 60; done("王墓の大扉の守護像に祈りを捧げた。恵み（60歩の間、全スキルの経験値 +20%）を受けた。"); break;
     case "duskdining": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 30); m.mp = Math.min(maxMp(m), m.mp + 15); } done("黄昏の食卓跡。夕日の差す静けさに包まれた。全員の HP +30・MP +15。"); break;
-    case "glaciergate": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("氷河の大門のほとりで休憩した。全員の HP +20・空腹 +10。"); break;
+    case "glaciergate": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("氷河の大門のほとりで休憩した。全員の HP +20・満腹度 +10。"); break;
     case "iciclecorridor": { const ms = curMons().filter(m => m.layer === L); const t = pick(ms); for (const m of aliveMembers()) gainSkillXp(m, "観察", 15, "dungeon-log"); done("氷柱の大回廊。氷に封じられたレリーフに " + t.name + " の姿が残り、弱点を看破した（" + t.parts.map(p => p.part).join("・") + "）。観察の経験値を得た。"); break; }
     case "frozentreasury": {
       const mats = layerMats(L); let got = [];
@@ -2085,7 +2085,7 @@ function openEvent(ev, key) {
       break; }
     case "crystaldoor": G.blessing = 60; done("氷晶の大扉の守護像に祈りを捧げた。恵み（60歩の間、全スキルの経験値 +20%）を受けた。"); break;
     case "whitenightdining": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 30); m.mp = Math.min(maxMp(m), m.mp + 15); } done("白夜の食卓跡。淡い白夜の光に包まれた。全員の HP +30・MP +15。"); break;
-    case "moonlitgate": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("月光の大門のほとりで休憩した。全員の HP +20・空腹 +10。"); break;
+    case "moonlitgate": for (const m of aliveMembers()) { m.hp = Math.min(maxHp(m), m.hp + 20); m.hunger = clamp(m.hunger + 10, 0, 100); } done("月光の大門のほとりで休憩した。全員の HP +20・満腹度 +10。"); break;
     case "castlegrandhall": { const ms = curMons().filter(m => m.layer === L); const t = pick(ms); for (const m of aliveMembers()) gainSkillXp(m, "観察", 15, "dungeon-log"); done("古城の大広間。壁の肖像画に " + t.name + " の姿が描かれ、弱点を看破した（" + t.parts.map(p => p.part).join("・") + "）。観察の経験値を得た。"); break; }
     case "moonlittreasury": {
       const mats = layerMats(L); let got = [];
