@@ -128,7 +128,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.06</div>
+  <div class="version-label">v1.07</div>
 </div>
 
 <!-- 街画面 -->
@@ -146,7 +146,7 @@
   </div>
   <div class="menu-cat">店</div>
   <div class="menu-grid">
-    <button class="btn" id="btn-scroll">道具屋<small>スクロールを買う</small></button>
+    <button class="btn" id="btn-scroll">道具屋<small>バックパック・スクロール</small></button>
     <button class="btn" id="btn-sell">素材を売る</button>
     <button class="btn" id="btn-weapon">武器屋</button>
     <button class="btn" id="btn-armor">防具屋</button>
@@ -1048,7 +1048,15 @@ function modal(title, text, img, buttons) {
 }
 function closeModal() { $("modal-bg").classList.remove("active"); }
 function invWeight() { return G.inv.reduce((s, it) => s + it.kg, 0); }
-function carryCap() { return 30 * G.party.filter(m => m.hp > 0).length || 30; }
+/* バックパック（v1.07）： 道具屋で買う大事な物。持っているうち一番大きいものの分だけ所持上限が増える（パーティ共通、売れず捨てられない） */
+const BACKPACKS = [
+  { name:"バックパック（小）", kg:20, price:800 },
+  { name:"バックパック（中）", kg:50, price:3000 },
+  { name:"バックパック（大）", kg:100, price:8000 },
+  { name:"バックパック（特大）", kg:200, price:20000 }
+];
+function backpackBonus() { const n = G.backpack || 0; return n > 0 ? BACKPACKS[n - 1].kg : 0; }
+function carryCap() { return (30 * G.party.filter(m => m.hp > 0).length || 30) + backpackBonus(); }
 function aliveMembers() { return G.party.filter(m => m.hp > 0); }
 function bestSkill(name) { return Math.max(...G.party.map(m => m.skills[name] ? m.skills[name].lv : (m.magic[name] ? m.magic[name].lv : 1))); }
 function matSellPrice(it) { const d = MAT_DEF[it.name]; return d ? 10 * d.diff * (it.layer || 1) : 10; }
@@ -1521,7 +1529,23 @@ function openSell() {
 }
 /* スクロール購入 */
 function openScroll() {
-  openList("道具屋", "スクロール 1枚 2,000G（読むと無くなり、その属性の魔法を始められます）　所持金 " + G.gold + "G", body => {
+  openList("道具屋", "所持金 " + G.gold + "G", body => {
+    const hb = document.createElement("h3"); hb.textContent = "バックパック（荷物を多く持てる）"; body.appendChild(hb);
+    const pb = document.createElement("p"); pb.className = "status-line";
+    pb.textContent = "所持上限 " + carryCap() + "kg（メンバー1人30kg" + (G.backpack ? "＋" + BACKPACKS[G.backpack - 1].name + " " + backpackBonus() + "kg" : "") + "）。一番大きいものだけが効きます。買い替えの下取りはありません。売ったり捨てたりはできません。";
+    body.appendChild(pb);
+    BACKPACKS.forEach((bp, i) => {
+      const n = i + 1, owned = (G.backpack || 0) >= n;
+      const b = listBtn2(body, bp.name + (G.backpack === n ? "（所持中）" : owned ? "（より大きいものを所持）" : ""), "所持上限 +" + bp.kg + "kg・" + bp.price.toLocaleString() + "G", () => {
+        if (owned) return;
+        if (G.gold < bp.price) { modal("お金が足りない", bp.name + " は " + bp.price.toLocaleString() + "G です。素材を売って稼ぎましょう。", null, [{ label:"戻る", fn:openScroll }]); return; }
+        G.gold -= bp.price; G.backpack = n; saveGame();
+        modal("バックパックを買った", bp.name + " を手に入れた！\n所持上限が " + carryCap() + "kg になった。", null, [{ label:"戻る", primary:true, fn:openScroll }]);
+      });
+      if (owned) b.disabled = true;
+    });
+    const hs = document.createElement("h3"); hs.textContent = "スクロール"; body.appendChild(hs);
+    const ps2 = document.createElement("p"); ps2.className = "status-line"; ps2.textContent = "1枚 2,000G。読むと無くなり、その属性の魔法を始められます。"; body.appendChild(ps2);
     for (const a of BASE_ATTRS) {
       listBtn(body, a + "のスクロール（2,000G）", () => {
         if (G.gold < 2000) { modal("お金が足りない", "素材を売って稼ぎましょう。ダンジョン10回分の稼ぎが目安です。", null, [{ label:"戻る", fn:openScroll }]); return; }
@@ -1696,7 +1720,7 @@ function openStatus(ret) {
     }
     const hS = document.createElement("h3"); hS.textContent = "聖剣・秘伝のスクロール"; body.appendChild(hS);
     const ps = document.createElement("p"); ps.className = "status-line";
-    ps.textContent = "聖剣：" + (G.swords && G.swords.length ? G.swords.map(n => { const o = G.party.find(p => p.equip && p.equip.w === n); return n + (o ? "［" + o.name + "が装備］" : ""); }).join("／") + "（全員の基礎攻撃 +" + (G.swords.length * 5) + "、装備した人はさらに攻撃 +" + SWORD_EQUIP_ATK + "）" : "未所持（各ダンジョン最奥の祭壇）") + "　秘伝のスクロール：" + (G.secretScrolls || 0) + "枚";
+    ps.textContent = "聖剣：" + (G.swords && G.swords.length ? G.swords.map(n => { const o = G.party.find(p => p.equip && p.equip.w === n); return n + (o ? "［" + o.name + "が装備］" : ""); }).join("／") + "（全員の基礎攻撃 +" + (G.swords.length * 5) + "、装備した人はさらに攻撃 +" + SWORD_EQUIP_ATK + "）" : "未所持（各ダンジョン最奥の祭壇）") + "　秘伝のスクロール：" + (G.secretScrolls || 0) + "枚" + "　バックパック：" + (G.backpack ? BACKPACKS[G.backpack - 1].name + "（+" + backpackBonus() + "kg）" : "なし") + "　所持上限 " + carryCap() + "kg";
     body.appendChild(ps);
     if (G.secretScrolls > 0) {
       listBtn(body, "秘伝のスクロールを使う（Lv4/5の呪文を1つ習得）", () => {
