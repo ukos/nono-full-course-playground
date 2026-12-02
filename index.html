@@ -128,7 +128,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.11</div>
+  <div class="version-label">v1.12</div>
 </div>
 
 <!-- 街画面 -->
@@ -146,7 +146,7 @@
   </div>
   <div class="menu-cat">店</div>
   <div class="menu-grid">
-    <button class="btn" id="btn-scroll">道具屋<small>バックパック・スクロール</small></button>
+    <button class="btn" id="btn-scroll">道具屋<small>バックパック・毒消し草など</small></button>
     <button class="btn" id="btn-sell">素材を売る</button>
     <button class="btn" id="btn-weapon">武器屋</button>
     <button class="btn" id="btn-armor">防具屋</button>
@@ -262,6 +262,8 @@
 // 食材マスタ（名前 -> 分類/難易度/重さ/日持ち/売値の層）
 const MAT_DEF = {};
 function defMat(name, cls, diff, kg, days) { MAT_DEF[name] = { name, cls, diff, kg, days }; }
+/* 毒消し草（v1.12）： 道具屋で買う。食べると毒が治る。傷まない */
+const ANTIDOTE = "毒消し草", ANTIDOTE_PRICE = 100, HERB_CURE_RATE = 0.3;
 // モンスター: [id, 名前, 層, HP, 攻撃, XP, 画像, [[部位,食材,分類,難易度,重さ,日持ち]...], レア[食材,分類,難易度,重さ,日持ち]]
 const MONSTERS = [
  ["m01","ぷるゼリー",1,55,10,10,"m01-puru-jelly",[["核","核ゼリー","ゼリー類",1,0.3,7],["膜","ゼリー膜","ゼリー類",1,0.2,7]],["凝縮ゼリー","ゼリー類",3,0.2,7]],
@@ -289,7 +291,7 @@ for (const m of MONSTERS) {
   for (const p of m[7]) defMat(p[1], p[2], p[3], p[4], p[5]);
   defMat(m[8][0], m[8][1], m[8][2], m[8][3], m[8][4]);
 }
-defMat("野草","茸・植物類",1,0.1,3); defMat("畑の野菜","茸・植物類",1,0.3,3);
+defMat("野草","茸・植物類",1,0.1,3); defMat("毒消し草","茸・植物類",1,0.05,0); defMat("畑の野菜","茸・植物類",1,0.3,3);
 defMat("光る茸","茸・植物類",4,0.2,3); defMat("水","特殊類",1,0.5,0);
 defMat("結晶","鉱物類",3,0.2,0);
 const MON = {}; for (const m of MONSTERS) MON[m[0]] = { id:m[0], name:m[1], layer:m[2], hp:m[3], atk:m[4], xp:m[5], img:m[6],
@@ -880,7 +882,7 @@ const LINEAGE = {
 };
 const SUMMON_DEF = { "影兵":[8,20], "スケルトン":[12,35], "デスゴーレム":[20,80] };
 const BASE_ATTRS = ["火","水","風","土"];
-const ALL_SKILLS = ["剣","弓","隠密","観察","解体","調理"];
+const ALL_SKILLS = ["剣","隠密","観察","解体","調理"];   // v1.12： 弓スキルは廃止
 const TITLE_NAMES = { "剣":"剣士", "弓":"射手", "隠密":"斥候", "観察":"目利き", "解体":"解体師", "調理":"シェフ",
   "火":"火術師", "水":"水術師", "風":"風術師", "土":"土術師", "光":"光術師", "闇":"闇術師", "重力":"重力使い",
   "爆炎":"爆炎使い", "溶岩":"溶岩使い", "蒸気":"蒸気使い", "氷雪":"氷雪使い", "泥":"泥使い", "砂嵐":"砂嵐使い",
@@ -901,9 +903,9 @@ function maxHp(m) { return Math.min(STAT_CAP, 40 + m.advLv * 10); }
 function maxMp(m) { return Math.min(STAT_CAP, 15 + m.advLv * 5); }
 function baseAtk(m) { return 8 + m.advLv * 2; }
 function baseDef(m) { return 4 + m.advLv * 2; }
-/* すばやさ（v1.03）： 10＋冒険者Lv＋隠密Lv×2＋弓Lv。満腹度30以下で2割減、料理の「すばやさ」バフで2割増、重い鎧（防御8ごと）で −1 */
+/* すばやさ（v1.03、v1.12 で弓を除いた）： 10＋冒険者Lv＋隠密Lv×2。満腹度30以下で2割減、料理の「すばやさ」バフで2割増、重い鎧（防御8ごと）で −1 */
 function memberSpeed(m) {
-  let v = 10 + m.advLv + m.skills["隠密"].lv * 2 + m.skills["弓"].lv;
+  let v = 10 + m.advLv + m.skills["隠密"].lv * 2;
   if (m.equip && m.equip.a != null) v -= Math.floor(ARMORS[m.equip.a].def / 8);
   if (m.hunger <= 30) v *= 0.8;
   if ((G.buffs && G.buffs["すばやさ"] > 0) || (BTL && BTL.buffs && BTL.buffs["すばやさ"] > 0)) v *= 1.2;
@@ -1031,7 +1033,7 @@ function loadGame() { try { const s = localStorage.getItem(SAVE_KEY); if (s) { G
   if (!G.deepest5) G.deepest5 = 0; if (G.fullCourse5Done === undefined) G.fullCourse5Done = false;
   if (!G.deepest6) G.deepest6 = 0; if (G.fullCourse6Done === undefined) G.fullCourse6Done = false;
   if (!G.deepest7) G.deepest7 = 0; if (G.fullCourse7Done === undefined) G.fullCourse7Done = false;
-  if (!G.gear) G.gear = []; for (const m of G.party) { G.magicFixed = (G.magicFixed || []).concat(fixUnusableMagic(m).map(t => m.name + "：" + t)); if (!m.equip) m.equip = { w:null, a:null }; m.hp = Math.min(m.hp, maxHp(m)); m.mp = Math.min(m.mp, maxMp(m)); }
+  if (!G.gear) G.gear = []; for (const m of G.party) { if (m.titleSkill === "弓") { m.titleSkill = "剣"; m.titleAdj = "見習い"; } G.magicFixed = (G.magicFixed || []).concat(fixUnusableMagic(m).map(t => m.name + "：" + t)); if (!m.equip) m.equip = { w:null, a:null }; m.hp = Math.min(m.hp, maxHp(m)); m.mp = Math.min(m.mp, maxMp(m)); }
   return true; } } catch(e) {} return false; }
 
 /* ================= ユーティリティ ================= */
@@ -1411,21 +1413,31 @@ function matSortBar(body, reopen) {
 }
 /* 持ち物（v1.06）： 戦闘の外で野草・保存食を食べる／素材を捨てる */
 function listBtn2(body, main, sub, fn) { const b = listBtn(body, main, fn); b.classList.add("two-line"); const sm = document.createElement("small"); sm.textContent = sub; b.appendChild(sm); return b; }
-function isEdible(it) { return (it.name === "野草" || it.state === "保存") && it.state !== "汚染" && it.state !== "腐敗"; }
-function eatHeal(it) { return it.name === "野草" ? 10 : 15; }
+function isEdible(it) { return (it.name === "野草" || it.name === ANTIDOTE || it.state === "保存") && it.state !== "汚染" && it.state !== "腐敗"; }
+function eatHeal(it) { return it.name === ANTIDOTE ? 0 : it.name === "野草" ? 10 : 15; }
+function eatEffectText(it) { return it.name === ANTIDOTE ? "毒が治る" : "HP+" + eatHeal(it) + "・満腹度+10" + (it.name === "野草" ? "・3割で毒が治る" : ""); }
+/* 食べた効果を与え、結果の文を返す（戦闘・持ち物で共通、v1.12） */
+function applyEat(m, it) {
+  const heal = eatHeal(it), before = m.hp;
+  m.hp = Math.min(maxHp(m), m.hp + heal);
+  if (it.name !== ANTIDOTE) m.hunger = clamp(m.hunger + 10, 0, 100);
+  let cured = false;
+  if (m.poison && (it.name === ANTIDOTE || (it.name === "野草" && Math.random() < HERB_CURE_RATE))) { m.poison = false; cured = true; }
+  return m.name + " は " + it.name + " を食べた" + (heal ? "（HP +" + (m.hp - before) + "）" : "") + (cured ? "。毒が治った！" : (m.poison && it.name === "野草" ? "。毒は治らなかった" : ""));
+}
 function openItems(ret) {
   const back = ret || "screen-base";
   const reopen = () => openItems(back);
   openList("持ち物", "所持 " + G.inv.length + "個（" + invWeight().toFixed(1) + "kg / " + carryCap() + "kg）", body => {
     const h1 = document.createElement("h3"); h1.textContent = "食べる"; body.appendChild(h1);
     const edible = G.inv.filter(isEdible);
-    if (!edible.length) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "食べられるもの（野草・保存加工した素材）がありません。"; body.appendChild(p); }
+    if (!edible.length) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "食べられるもの（野草・毒消し草・保存加工した素材）がありません。"; body.appendChild(p); }
     // 同じ名前・状態はまとめて1行に
     const groups = {};
     for (const it of edible) { const k = it.name + "|" + it.state; (groups[k] = groups[k] || []).push(it); }
     for (const k of Object.keys(groups)) {
       const it = groups[k][0];
-      listBtn2(body, it.name + (it.state !== "通常" ? "［" + it.state + "］" : "") + " ×" + groups[k].length, "HP+" + eatHeal(it) + "・満腹度+10", () => chooseEater(it, back));
+      listBtn2(body, it.name + (it.state !== "通常" ? "［" + it.state + "］" : "") + " ×" + groups[k].length, eatEffectText(it), () => chooseEater(it, back));
     }
     const h2 = document.createElement("h3"); h2.textContent = "捨てる（押すと確認）"; body.appendChild(h2);
     const bad = G.inv.filter(it => it.state === "汚染" || it.state === "腐敗");
@@ -1446,15 +1458,14 @@ function openItems(ret) {
   }, back);
 }
 function chooseEater(it, back) {
-  openList("誰が食べる？", it.name + "（" + it.state + "）　HP+" + eatHeal(it) + "・満腹度+10", body => {
+  openList("誰が食べる？", it.name + "（" + it.state + "）　" + eatEffectText(it), body => {
     for (const m of aliveMembers()) {
-      listBtn2(body, m.name, "HP " + m.hp + "/" + maxHp(m) + "・満腹度 " + m.hunger, () => {
+      listBtn2(body, m.name + (m.poison ? "［毒］" : ""), "HP " + m.hp + "/" + maxHp(m) + "・満腹度 " + m.hunger, () => {
         const i = G.inv.indexOf(it); if (i < 0) { openItems(back); return; }
         G.inv.splice(i, 1);
-        const h = eatHeal(it);
-        m.hp = Math.min(maxHp(m), m.hp + h); m.hunger = clamp(m.hunger + 10, 0, 100);
+        const msg = applyEat(m, it);
         saveGame();
-        modal("食べた", m.name + " は " + it.name + " を食べた。\nHP " + m.hp + "/" + maxHp(m) + "　満腹度 " + m.hunger, null, [{ label:"持ち物に戻る", primary:true, fn:() => openItems(back) }]);
+        modal("食べた", msg + "\nHP " + m.hp + "/" + maxHp(m) + "　満腹度 " + m.hunger + (m.poison ? "　毒" : ""), null, [{ label:"持ち物に戻る", primary:true, fn:() => openItems(back) }]);
       });
     }
     const p = document.createElement("p"); p.className = "status-line"; p.textContent = "戦闘不能のメンバーは食べられません（神殿か宿屋で回復）。"; body.appendChild(p);
@@ -1465,7 +1476,7 @@ function openPreserve() {
     let any = false;
     matSortBar(body, openPreserve);
     sortMats(G.inv).forEach(it => {
-      if (it.state === "保存" || it.state === "汚染" || it.state === "腐敗") return;
+      if (it.state === "保存" || it.state === "汚染" || it.state === "腐敗" || it.name === ANTIDOTE) return;
       any = true;
       listBtn(body, it.name + "（" + it.kg + "kg／" + it.state + "／" + matSellPrice(it) + "G）", () => {
         it.state = "保存"; it.kg = Math.round(it.kg * 0.5 * 10) / 10;
@@ -1600,6 +1611,12 @@ function openScroll() {
       });
       if (owned) b.disabled = true;
     });
+    const ha = document.createElement("h3"); ha.textContent = "毒消し草"; body.appendChild(ha);
+    listBtn2(body, "毒消し草を買う（所持 " + countItem(ANTIDOTE) + "）", ANTIDOTE_PRICE + "G・食べると毒が治る・傷まない・" + MAT_DEF[ANTIDOTE].kg + "kg", () => {
+      if (G.gold < ANTIDOTE_PRICE) { modal("お金が足りない", "毒消し草は " + ANTIDOTE_PRICE + "G です。", null, [{ label:"戻る", fn:openScroll }]); return; }
+      if (!addItem(ANTIDOTE, 1, {})) { modal("持てない", "所持上限を超えます。", null, [{ label:"戻る", fn:openScroll }]); return; }
+      G.gold -= ANTIDOTE_PRICE; saveGame(); openScroll();
+    });
     const hs = document.createElement("h3"); hs.textContent = "スクロール"; body.appendChild(hs);
     const ps2 = document.createElement("p"); ps2.className = "status-line"; ps2.textContent = "1枚 2,000G。読むと無くなり、その属性の魔法を始められます。"; body.appendChild(ps2);
     for (const a of BASE_ATTRS) {
@@ -1619,6 +1636,34 @@ function openScroll() {
   });
 }
 /* 武器屋・防具屋（仕様 2.15）: 買う／売る（買値の半額、装備中の品は売れない） */
+/* 装備品の並び替え（v1.12）： 入手順／名前順／値段順（装備画面と武器屋・防具屋の「売る」で共通）。押し直すと昇順／降順 */
+let gearSort = "got", gearSortDesc = false;
+try { gearSort = localStorage.getItem("full-course-gearsort") || "got"; gearSortDesc = localStorage.getItem("full-course-gearsort-desc") === "1"; } catch (e) {}
+if (!["got","name","price"].includes(gearSort)) gearSort = "got";
+function sortGear(list) {
+  const a = list.map((g, i) => ({ g, i }));
+  const byName = (x, y) => gearName(x.g).localeCompare(gearName(y.g), "ja");
+  let cmp;
+  if (gearSort === "name") cmp = (x, y) => byName(x, y) || x.i - y.i;
+  else if (gearSort === "price") cmp = (x, y) => gearPrice(x.g) - gearPrice(y.g) || byName(x, y) || x.i - y.i;
+  else cmp = (x, y) => x.i - y.i;
+  a.sort((x, y) => gearSortDesc ? -cmp(x, y) : cmp(x, y));
+  return a.map(x => x.g);
+}
+function gearSortBar(body, reopen) {
+  const g = document.createElement("div"); g.className = "grid-cmds"; g.style.margin = "6px 0";
+  for (const [k, label] of [["got","入手順"],["name","名前順"],["price","値段順"]]) {
+    const b = document.createElement("button"); b.className = "btn small" + (gearSort === k ? " primary" : "");
+    b.textContent = label + (gearSort === k ? (gearSortDesc ? " ▼" : " ▲") : "");
+    b.onclick = () => {
+      if (gearSort === k) gearSortDesc = !gearSortDesc; else { gearSort = k; gearSortDesc = k === "price"; }
+      try { localStorage.setItem("full-course-gearsort", gearSort); localStorage.setItem("full-course-gearsort-desc", gearSortDesc ? "1" : "0"); } catch (e) {}
+      reopen();
+    };
+    g.appendChild(b);
+  }
+  body.appendChild(g);
+}
 function openGearShop(kind) {
   const isW = kind === "w";
   const items = isW ? WEAPONS : ARMORS;
@@ -1634,9 +1679,12 @@ function openGearShop(kind) {
     });
     const h2 = document.createElement("h3"); h2.textContent = "売る（未装備のもの）"; body.appendChild(h2);
     let any = false;
-    G.gear.forEach((g, gi) => {
-      if (g.kind !== kind) return; any = true;
+    const mine = G.gear.filter(g => g.kind === kind);
+    if (mine.length > 1) gearSortBar(body, () => openGearShop(kind));
+    sortGear(mine).forEach(g => {
+      any = true;
       listBtn(body, gearName(g) + " を売る（" + Math.floor(gearPrice(g) / 2) + "G）", () => {
+        const gi = G.gear.indexOf(g); if (gi < 0) return;
         G.gold += Math.floor(gearPrice(g) / 2); G.gear.splice(gi, 1); saveGame(); openGearShop(kind);
       });
     });
@@ -1662,10 +1710,13 @@ function openEquip(m, kind, ret) {
         stash(m.equip.w); m.equip.w = sw; saveGame(); openStatus(ret);
       }, { primary: true });
     }
-    G.gear.forEach((g, gi) => {
-      if (g.kind !== kind) return; any = true;
+    const mine = G.gear.filter(g => g.kind === kind);
+    if (mine.length > 1) gearSortBar(body, () => openEquip(m, kind, ret));
+    sortGear(mine).forEach(g => {
+      any = true;
       const it = items[g.idx];
-      listBtn(body, it.name + "（" + (isW ? "攻撃+" + it.atk : "防御+" + it.def) + "）を装備", () => {
+      listBtn(body, it.name + "（" + (isW ? "攻撃+" + it.atk : "防御+" + it.def) + "／" + it.price + "G）を装備", () => {
+        const gi = G.gear.indexOf(g); if (gi < 0) return;
         G.gear.splice(gi, 1);
         stash(m.equip[kind]);
         m.equip[kind] = g.idx; saveGame(); openStatus(ret);
@@ -2399,7 +2450,7 @@ function startBattle() {
     eSeal: 0, eConfuse: 0, eCharm: 0, eDebuff: 0, eDot: 0, eDotPow: 0, buffs: {}, round: 1, lastElems: [], over: false };
   // 先制判定
   let pre = 0;
-  for (const m of aliveMembers()) pre = Math.max(pre, m.skills["弓"].lv * 5, m.skills["隠密"].lv * 3);
+  for (const m of aliveMembers()) pre = Math.max(pre, m.skills["隠密"].lv * 5);   // v1.12： 弓の廃止に合わせて隠密を ×3→×5（Lv10 で 50%）
   BTL.preemptive = Math.random() * 100 < pre;
   showScreen("screen-battle");
   bgmSet(def.id === boss.id ? "boss" : "battle");
@@ -2441,7 +2492,7 @@ function renderBattle() {
   // v1.11： 弓の攻撃は廃止。前のメンバーの選択に戻る（そのメンバーのコマンドは取り消し）
   addBtn("もどる", () => { if (BTL.cmdIdx <= 0) return; BTL.cmds.pop(); BTL.cmdIdx--; renderBattle(); }, BTL.cmdIdx <= 0);
   addBtn("防御", () => pushCmd(actor, { kind:"defend" }));
-  addBtn("食べる（野草・保存食）", () => renderEatMenu(actor));
+  addBtn("食べる", () => renderEatMenu(actor));
   addBtn("逃げる", () => pushCmd(actor, { kind:"flee" }));
 }
 function pushCmd(actor, cmd) {
@@ -2454,8 +2505,8 @@ function renderEatMenu(actor) {
   const h = document.createElement("h3"); h.textContent = actor.name + " が食べる"; ui.appendChild(h);
   let any = false;
   G.inv.forEach((it, i) => {
-    if (it.name === "野草" || it.state === "保存") { if (it.state === "汚染" || it.state === "腐敗") return; any = true;
-      const b = document.createElement("button"); b.className = "btn"; b.textContent = it.name + "（" + it.state + "）";
+    if (isEdible(it)) { any = true;
+      const b = document.createElement("button"); b.className = "btn"; b.textContent = it.name + (it.state !== "通常" ? "［" + it.state + "］" : "") + "（" + eatEffectText(it) + "）";
       b.onclick = () => pushCmd(actor, { kind:"eat", idx:i, item:it }); ui.appendChild(b); }
   });
   if (!any) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "食べられるものがありません。"; ui.appendChild(p); }
@@ -2608,7 +2659,7 @@ function execRound() {
 function execAction(a, c) {
   const mon = BTL.mon;
   if (c.kind === "sword" || c.kind === "bow") {
-    const skill = c.kind === "sword" ? "剣" : "弓";
+    const skill = "剣";   // 弓（kind "bow"）は v1.11 で廃止。古いコマンドが来ても剣として扱う
     if (Math.random() * 100 < hitChance(a, skill)) {
       if (c.kind === "sword") sfxSlash(); else sfxBow();
       let dmg = physDamage(a, skill, c.kind === "sword" ? 10 : 9);
@@ -2629,9 +2680,7 @@ function execAction(a, c) {
     const it = G.inv[idx];
     if (!it) { logLine("battle-log", a.name + " は食べようとしたが、もう残っていなかった", ""); return; }
     G.inv.splice(idx, 1);
-    const heal = it.name === "野草" ? 10 : 15;
-    a.hp = Math.min(maxHp(a), a.hp + heal); a.hunger = clamp(a.hunger + 10, 0, 100);
-    logLine("battle-log", a.name + " は " + it.name + " を食べた（HP +" + heal + "）", "good");
+    logLine("battle-log", applyEat(a, it), "good");
     return;
   }
   if (c.kind === "spell") {
