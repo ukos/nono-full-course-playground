@@ -126,7 +126,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v0.86</div>
+  <div class="version-label">v0.87</div>
 </div>
 
 <!-- 街画面 -->
@@ -1265,29 +1265,59 @@ function openPreserve() {
   });
 }
 /* レシピ図鑑 */
-function openCookbook(ret) {
-  const stars = RECIPES.filter(x => x.star && G.cookedRecipes.includes(x.id)).length;
-  const stars2 = RECIPES2.filter(x => x.star && G.cookedRecipes.includes(x.id)).length;
-  const stars3 = RECIPES3.filter(x => x.star && G.cookedRecipes.includes(x.id)).length;
-  const stars4 = RECIPES4.filter(x => x.star && G.cookedRecipes.includes(x.id)).length;
-  openList("レシピ図鑑", "伝説のフルコース " + stars + "/5・大樹 " + stars2 + "/5・天空 " + stars3 + "/5・深海 " + stars4 + "/5　思いついたレシピ " + G.knownRecipes.length + "/" + RECIPES_ALL.length + "　作った料理 " + G.cookedRecipes.length + "/" + RECIPES_ALL.length, body => {
-    for (const r of RECIPES_ALL) {
-      const known = G.knownRecipes.includes(r.id), cooked = G.cookedRecipes.includes(r.id);
-      const div = document.createElement("div"); div.className = "member-card";
-      if (known) {
-        div.innerHTML = "<span class='nm'>" + (r.star ? "<span class='star'>★</span>" : "") + r.name + "</span> <span class='muted'>" + (r.place === "base" ? "拠点" : "キャンプ") + "／難易度" + r.diff + (cooked ? "／調理済" : "") + "</span>" +
-          "<div class='status-line'>材料：" + r.needs.join("・") + "</div>" +
-          "<div class='status-line'>効果：HP " + (r.hp >= 999 ? "全回復" : "+" + r.hp) + (r.mp ? "／MP +" + r.mp : "") + "／空腹 +" + r.hunger + (r.buff ? "／" + r.buff + "バフ" : "") + "</div>";
-        const img = document.createElement("img"); img.src = "assets/dishes/" + r.img + ".jpg"; img.className = "monster-img"; img.style.marginTop = "6px";
-        if (!cooked) img.classList.add("silhouette");
-        div.appendChild(img);
-      } else {
-        div.innerHTML = "<span class='nm'>？？？</span> <span class='muted'>" + (r.place === "base" ? "拠点" : "キャンプ") + "／難易度" + r.diff + "</span>" +
-          "<div class='status-line'>材料のヒント：" + r.needs.map(n => n[0] + "…").join("・") + "（素材を手に入れ、調理Lvが適正に達すると思いつきます）</div>";
+let cookbookTab = 1;
+function openCookbook(ret, tab) {
+  const SETS = { 1:RECIPES, 2:RECIPES2, 3:RECIPES3, 4:RECIPES4, 5:RECIPES5, 6:RECIPES6, 7:RECIPES7 };
+  const UNL = { 1:() => true, 2:part2Unlocked, 3:part3Unlocked, 4:part4Unlocked, 5:part5Unlocked, 6:part6Unlocked, 7:part7Unlocked };
+  const parts = [1,2,3,4,5,6,7].filter(d => UNL[d]());
+  if (tab) cookbookTab = tab;
+  if (!parts.includes(cookbookTab)) cookbookTab = 1;
+  const back = ret || "screen-base";
+  const starsOf = d => SETS[d].filter(x => x.star && G.cookedRecipes.includes(x.id)).length;
+  const fc = parts.map(d => (d === 1 ? "伝説のフルコース " : DUNGEON_SHORT[d]) + starsOf(d) + "/5").join("・");
+  openList("レシピ図鑑", fc + "　思いついたレシピ " + G.knownRecipes.length + "/" + RECIPES_ALL.length + "　作った料理 " + G.cookedRecipes.length + "/" + RECIPES_ALL.length, body => {
+    // 分類1：ダンジョン（部）ごとのタブ（開放済みの部だけ）
+    if (parts.length > 1) {
+      const tabs = document.createElement("div"); tabs.className = "menu-grid"; tabs.style.margin = "8px 0 4px";
+      for (const d of parts) {
+        const rs = SETS[d], kn = rs.filter(r => G.knownRecipes.includes(r.id)).length;
+        const b = document.createElement("button"); b.className = "btn" + (d === cookbookTab ? " primary" : "");
+        b.innerHTML = DUNGEON_TITLE[d] + "<small>思いついた " + kn + "/" + rs.length + "</small>";
+        b.onclick = () => openCookbook(back, d);
+        tabs.appendChild(b);
       }
-      body.appendChild(div);
+      body.appendChild(tabs);
     }
-  }, ret || "screen-base");
+    // 分類2：★フルコース／キャンプ料理／拠点料理
+    const rs = SETS[cookbookTab];
+    const groups = [
+      ["★ フルコース", rs.filter(r => r.star)],
+      ["キャンプ料理", rs.filter(r => !r.star && r.place !== "base")],
+      ["拠点料理", rs.filter(r => !r.star && r.place === "base")]
+    ];
+    for (const [label, list] of groups) {
+      if (!list.length) continue;
+      const kn = list.filter(r => G.knownRecipes.includes(r.id)).length;
+      const h = document.createElement("div"); h.className = "menu-cat"; h.textContent = label + "（" + kn + "/" + list.length + "）";
+      body.appendChild(h);
+      for (const r of list) {
+        const known = G.knownRecipes.includes(r.id), cooked = G.cookedRecipes.includes(r.id);
+        const div = document.createElement("div"); div.className = "member-card";
+        if (known) {
+          div.innerHTML = "<span class='nm'>" + (r.star ? "<span class='star'>★</span>" : "") + r.name + "</span> <span class='muted'>" + (r.place === "base" ? "拠点" : "キャンプ") + "／難易度" + r.diff + (cooked ? "／調理済" : "") + "</span>" +
+            "<div class='status-line'>材料：" + r.needs.join("・") + "</div>" +
+            "<div class='status-line'>効果：HP " + (r.hp >= 999 ? "全回復" : "+" + r.hp) + (r.mp ? "／MP +" + r.mp : "") + "／空腹 +" + r.hunger + (r.buff ? "／" + r.buff + "バフ" : "") + "</div>";
+          const img = document.createElement("img"); img.src = "assets/dishes/" + r.img + ".jpg"; img.className = "monster-img"; img.style.marginTop = "6px"; img.loading = "lazy";
+          if (!cooked) img.classList.add("silhouette");
+          div.appendChild(img);
+        } else {
+          div.innerHTML = "<span class='nm'>？？？</span> <span class='muted'>" + (r.place === "base" ? "拠点" : "キャンプ") + "／難易度" + r.diff + "</span>" +
+            "<div class='status-line'>材料のヒント：" + r.needs.map(n => n[0] + "…").join("・") + "（素材を手に入れ、調理Lvが適正に達すると思いつきます）</div>";
+        }
+        body.appendChild(div);
+      }
+    }
+  }, back);
 }
 /* 倉庫 */
 function openWarehouse() {
