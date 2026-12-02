@@ -127,7 +127,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v0.96</div>
+  <div class="version-label">v0.97</div>
 </div>
 
 <!-- 街画面 -->
@@ -2304,22 +2304,35 @@ function damageMonster(dmg, elems, actor) {
   if (elems) BTL.lastElems = elems;
   if (BTL.hp <= 0 && !BTL.over) { BTL.over = true; }
 }
+/* 戦闘の1ターン（v0.97）： 行動ごとに 0.5 秒の間を置いて順に見せる */
+const BATTLE_STEP_MS = 500;
+function battleRefreshStatus() {
+  if (!BTL) return;
+  $("battle-monster").textContent = BTL.mon.name + "　HP " + Math.max(0, BTL.hp) + "/" + BTL.maxHp +
+    (BTL.eSeal > 0 ? "　封じ込め中" : "") + (BTL.eConfuse > 0 ? "　混乱" : "") + (BTL.eCharm > 0 ? "　魅了" : "") + (BTL.summon ? "　召喚：" + BTL.summon.name + " HP" + BTL.summon.hp : "");
+  memberStrip("battle-members", "battle");
+}
 function execRound() {
   const cmds = BTL.cmds.slice(); BTL.cmds = []; BTL.cmdIdx = 0;
-  // 逃走
-  if (cmds.some(c => c.kind === "flee")) {
+  const me = BTL; me.busy = true;
+  const ui = $("battle-ui"); ui.innerHTML = "<div class='status-line' style='text-align:center;padding:12px 0;'>……</div>";
+  // 各手順は "skip"（何も見せずすぐ次へ）／"stop"（ここで終わり）／それ以外（見せたので間を置いて次へ）を返す
+  const steps = [];
+  if (cmds.some(c => c.kind === "flee")) steps.push(() => {
     let rate = 55 + bestSkill("隠密") * 2;
-    if (Math.random() * 100 < rate) { logLine("battle-log", "逃げ切った！", "good"); endBattleToDungeon(); return; }
+    if (Math.random() * 100 < rate) { logLine("battle-log", "逃げ切った！", "good"); BTL.fled = true; return; }
     logLine("battle-log", "逃げられなかった！", "bad");
-  }
-  for (const c of cmds) {
-    if (BTL.over) break;
-    const a = c.actor; if (a.hp <= 0) continue;
+  });
+  steps.push(() => { if (BTL.fled) { endBattleToDungeon(); return "stop"; } return "skip"; });
+  for (const c of cmds) steps.push(() => {
+    if (BTL.over || BTL.escaped) return "skip";
+    const a = c.actor; if (a.hp <= 0) return "skip";
     execAction(a, c);
-  }
-  if (BTL.escaped) { endBattleToDungeon(); return; }
+  });
+  steps.push(() => { if (BTL.escaped) { endBattleToDungeon(); return "stop"; } return "skip"; });
   // 召喚体の攻撃
-  if (!BTL.over && BTL.summon && BTL.summon.hp > 0) {
+  steps.push(() => {
+    if (BTL.over || !BTL.summon || BTL.summon.hp <= 0) return "skip";
     const s = BTL.summon;
     const hit = 85 + (s.attrLv - 1) * 2;
     if (Math.random() * 100 < hit) {
@@ -2327,19 +2340,40 @@ function execRound() {
       logLine("battle-log", s.name + " の攻撃！" + dmg + " ダメージ", "");
       damageMonster(dmg, ["通常"]);
     } else logLine("battle-log", s.name + " の攻撃は外れた", "");
-  }
-  if (BTL.over) { victory(); return; }
+  });
+  steps.push(() => { if (BTL.over) { victory(); return "stop"; } return "skip"; });
   // 継続ダメージ（煉獄）
-  if (BTL.eDot > 0) { BTL.eDot--; const d = BTL.eDotPow; BTL.hp -= d; logLine("battle-log", "煉獄の炎が燃え続ける！" + d + " ダメージ", ""); if (BTL.hp <= 0) { BTL.over = true; victory(); return; } }
+  steps.push(() => {
+    if (!(BTL.eDot > 0)) return "skip";
+    BTL.eDot--; const d = BTL.eDotPow; BTL.hp -= d; logLine("battle-log", "煉獄の炎が燃え続ける！" + d + " ダメージ", "");
+    if (BTL.hp <= 0) BTL.over = true;
+  });
+  steps.push(() => { if (BTL.over) { victory(); return "stop"; } return "skip"; });
   // 敵の行動
-  enemyTurn();
-  if (!BTL) return;
-  if (BTL.over) { saveGame(); return; }
-  if (aliveMembers().length === 0) { BTL = null; partyWipe(); return; }
-  BTL.round++;
-  if (BTL.preemptive) BTL.preemptive = false;
-  for (const k of ["eSeal","eConfuse","eCharm","eDebuff"]) { /* 持続は各行動時に減らす */ }
-  renderBattle(); saveGame();
+  steps.push(() => { enemyTurn(); });
+  steps.push(() => {
+    if (!BTL) return "stop";
+    if (BTL.over) { saveGame(); return "stop"; }
+    if (aliveMembers().length === 0) { BTL = null; partyWipe(); return "stop"; }
+    BTL.round++;
+    if (BTL.preemptive) BTL.preemptive = false;
+    BTL.busy = false;
+    renderBattle(); saveGame();
+    return "stop";
+  });
+  let i = 0;
+  const run = () => {
+    while (i < steps.length) {
+      if (BTL !== me) return;               // 戦闘が終わった・別の戦闘になった
+      const r = steps[i++]();
+      if (r === "stop") return;
+      if (BTL !== me) return;
+      if (r === "skip") continue;
+      battleRefreshStatus();
+      if (i < steps.length) { setTimeout(run, BATTLE_STEP_MS); return; }
+    }
+  };
+  run();
 }
 function execAction(a, c) {
   const mon = BTL.mon;
