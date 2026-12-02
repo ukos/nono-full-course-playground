@@ -128,7 +128,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.09</div>
+  <div class="version-label">v1.10</div>
 </div>
 
 <!-- 街画面 -->
@@ -1031,7 +1031,7 @@ function loadGame() { try { const s = localStorage.getItem(SAVE_KEY); if (s) { G
   if (!G.deepest5) G.deepest5 = 0; if (G.fullCourse5Done === undefined) G.fullCourse5Done = false;
   if (!G.deepest6) G.deepest6 = 0; if (G.fullCourse6Done === undefined) G.fullCourse6Done = false;
   if (!G.deepest7) G.deepest7 = 0; if (G.fullCourse7Done === undefined) G.fullCourse7Done = false;
-  if (!G.gear) G.gear = []; for (const m of G.party) { if (!m.equip) m.equip = { w:null, a:null }; m.hp = Math.min(m.hp, maxHp(m)); m.mp = Math.min(m.mp, maxMp(m)); }
+  if (!G.gear) G.gear = []; for (const m of G.party) { G.magicFixed = (G.magicFixed || []).concat(fixUnusableMagic(m).map(t => m.name + "：" + t)); if (!m.equip) m.equip = { w:null, a:null }; m.hp = Math.min(m.hp, maxHp(m)); m.mp = Math.min(m.mp, maxMp(m)); }
   return true; } } catch(e) {} return false; }
 
 /* ================= ユーティリティ ================= */
@@ -1138,8 +1138,10 @@ function gainSkillXp(m, skill, amt, logId) {
     if (skill === "調理") recheckSparks(logId || "dungeon-log");
   }
 }
-function learnRandomSpell(m, attr, lv, logId) {
-  const pool = SPELLS.filter(s => s.attr === attr && s.lv === lv && !m.spells.includes(s.name));
+/* 戦闘で唱えられる呪文か（移動・探索の型は、影移動・飛翔・音速移動のほかは戦闘で使えない） */
+function spellUsableInBattle(s) { return !(s.type === "移" && !["影移動","飛翔","音速移動"].includes(s.name)); }
+function learnRandomSpell(m, attr, lv, logId, battleOnly) {
+  const pool = SPELLS.filter(s => s.attr === attr && s.lv === lv && !m.spells.includes(s.name) && (!battleOnly || spellUsableInBattle(s)));
   if (!pool.length) return;
   const s = pick(pool); m.spells.push(s.name);
   logLine(logId || "dungeon-log", m.name + " は呪文「" + s.name + "」を覚えた！", "gold");
@@ -1147,7 +1149,20 @@ function learnRandomSpell(m, attr, lv, logId) {
 function startAttr(m, attr, logId) {
   if (m.magic[attr]) return;
   m.magic[attr] = { lv:1, xp:0 };
-  learnRandomSpell(m, attr, 1, logId);
+  learnRandomSpell(m, attr, 1, logId, true);   // v1.10： 最初の呪文は必ず戦闘で唱えられるもの（唱えないと属性が育たないため）
+}
+/* 戦闘で唱えられる呪文が1つもない属性に、使える Lv1 呪文を1つ覚えさせる（v1.10、古いセーブの救済） */
+function fixUnusableMagic(m) {
+  const got = [];
+  for (const attr of Object.keys(m.magic || {})) {
+    const has = m.spells.some(n => SPELL[n] && SPELL[n].attr === attr && spellUsableInBattle(SPELL[n]));
+    const anyLv1 = SPELLS.some(s => s.attr === attr && s.lv === 1);
+    if (has || !anyLv1) continue;
+    const pool = SPELLS.filter(s => s.attr === attr && s.lv === 1 && !m.spells.includes(s.name) && spellUsableInBattle(s));
+    if (!pool.length) continue;
+    const s = pick(pool); m.spells.push(s.name); got.push(attr + "「" + s.name + "」");
+  }
+  return got;
 }
 function checkUnlocks(m, logId) {
   const mg = m.magic;
@@ -2461,8 +2476,8 @@ function renderMagicMenu(actor) {
   for (const sn of actor.spells) {
     const s = SPELL[sn]; if (!s) continue;
     const cost = MPC[s.type][s.lv - 1];
-    const usable = !(s.type === "移" && !["影移動","飛翔","音速移動"].includes(s.name));
-    addBtn(sn + "（" + s.attr + " Lv" + s.lv + "／MP " + cost + "）", () => pushCmd(actor, { kind:"spell", spell: s }), actor.mp < cost || !usable);
+    const usable = spellUsableInBattle(s);
+    addBtn(sn + "（" + s.attr + " Lv" + s.lv + (usable ? "／MP " + cost : "／戦闘では使えない") + "）", () => pushCmd(actor, { kind:"spell", spell: s }), actor.mp < cost || !usable);
     any = true;
   }
   for (const u of UPPERS) {
@@ -2990,7 +3005,12 @@ function init() {
   };
   $("btn-new").onclick = () => { if (localStorage.getItem(SAVE_KEY)) confirmNewGame(1, startNewGame); else startNewGame(); };
   const startNewGame = () => { newGame(); startCreateFlow(3, () => { renderBase(); modal("FULL COURSE", "街に着いた。まずは3人のパーティで出発だ。\nダンジョンに潜り、素材を狩って調理し、伝説のフルコース（★5品）を完成させよう。素材を売れば資金になり、ギルドで仲間を増やせる。", "assets/logo.jpg", [{ label:"冒険開始", primary:true, fn:renderBase }]); }); };
-  $("btn-continue").onclick = () => { if (loadGame()) renderBase(); };
+  $("btn-continue").onclick = () => {
+    if (!loadGame()) return;
+    renderBase();
+    const fixed = G.magicFixed || []; delete G.magicFixed;
+    if (fixed.length) { saveGame(); modal("呪文を覚え直した", "戦闘で唱えられる呪文がない属性があったため、使える呪文を1つずつ覚えた。\n" + fixed.join("\n") + "\n\n（点火・採掘などの移動・探索用の呪文は戦闘では使えません）", null, [{ label:"閉じる", primary:true }]); }
+  };
   $("btn-depart").onclick = () => {
     if (!part2Unlocked()) { G.dungeon = 1; enterLayer(1, true); return; }
     const opts = [
