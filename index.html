@@ -128,7 +128,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.07</div>
+  <div class="version-label">v1.08</div>
 </div>
 
 <!-- 街画面 -->
@@ -1087,6 +1087,31 @@ function checkSpark(matName) {
     } else if (!G.hints[r.id]) { G.hints[r.id] = true; }
   }
 }
+/* レシピの思いつきを判定し直す（v1.08）： 調理Lvが上がったとき・倉庫から引き出したとき・調理画面を開いたとき。
+   素材がそろい（汚染・腐敗は除く、水は数えない）、調理Lvが難易度×2以上のものを思いつく。思いついた料理名を返す */
+function recheckSparks(logId) {
+  const cookLv = bestSkill("調理"), got = [];
+  for (const r of RECIPES_ALL) {
+    if (G.knownRecipes.includes(r.id)) continue;
+    if (cookLv < r.diff * 2) continue;
+    if (!r.needs.every(n => n === "水" || countItem(n) > 0)) continue;
+    G.knownRecipes.push(r.id); G.hints[r.id] = true; got.push(r.name);
+    if (logId) logLine(logId, "💡 レシピを思いついた！「" + r.name + "」", "gold");
+  }
+  if (got.length) saveGame();
+  return got;
+}
+/* 材料はそろっているが調理Lvが足りないレシピ： [必要Lv, 品数] の一覧 */
+function sparkBlockedByLv() {
+  const cookLv = bestSkill("調理"), by = {};
+  for (const r of RECIPES_ALL) {
+    if (G.knownRecipes.includes(r.id)) continue;
+    if (cookLv >= r.diff * 2) continue;
+    if (!r.needs.every(n => n === "水" || countItem(n) > 0)) continue;
+    const need = r.diff * 2; by[need] = (by[need] || 0) + 1;
+  }
+  return Object.keys(by).map(Number).sort((a, b) => a - b).map(lv => [lv, by[lv]]);
+}
 function logLine(id, text, cls) {
   const el = $(id); if (!el) return;
   const div = document.createElement("div"); if (cls) div.className = cls; div.textContent = text;
@@ -1106,6 +1131,7 @@ function gainSkillXp(m, skill, amt, logId) {
     logLine(logId || "dungeon-log", m.name + " の " + skill + " スキルが Lv" + box.lv + " に上がった！", "good");
     if (isMagic && box.lv <= 3) learnRandomSpell(m, skill, box.lv, logId);
     checkUnlocks(m, logId);
+    if (skill === "調理") recheckSparks(logId || "dungeon-log");
   }
 }
 function learnRandomSpell(m, attr, lv, logId) {
@@ -1226,8 +1252,16 @@ function cookNeedsText(r, place) {
 }
 function openCook(place) {
   const atBase = place === "base";
+  const newly = recheckSparks();
   openList(atBase ? "拠点調理" : "キャンプ調理", "作る料理を選んでください" + (atBase ? "（拠点：水は自由に使える／成功率+20%）" : ""), body => {
     let any = false;
+    if (newly.length) { const p = document.createElement("p"); p.className = "status-line"; p.style.color = "#ffd968"; p.textContent = "💡 レシピを思いついた！" + newly.map(n => "「" + n + "」").join(""); body.appendChild(p); }
+    const blocked = sparkBlockedByLv();
+    if (blocked.length) {
+      const p = document.createElement("p"); p.className = "status-line";
+      p.textContent = "材料はそろっているが調理Lvが足りないレシピ：" + blocked.reduce((a, b) => a + b[1], 0) + "品（" + blocked.map(([lv, n]) => "調理Lv" + lv + "で" + n + "品").join("、") + "。今の最高 Lv" + bestSkill("調理") + "）";
+      body.appendChild(p);
+    }
     // 同じ素材が複数あるとき、どちらから使うか（v1.04）
     const g = document.createElement("div"); g.className = "grid2"; g.style.margin = "6px 0";
     for (const [v, label] of [[false, "新鮮な素材から使う"], [true, "保存食から使う"]]) {
@@ -1512,7 +1546,10 @@ function openWarehouse() {
     sortMats(G.warehouse).forEach(it => listBtn(body, it.name + "（" + it.state + "／" + matSellPrice(it) + "G）を引き出す", () => {
       if (invWeight() + it.kg > carryCap() + 0.001) { modal("持てない", "所持上限を超えます。", null, [{ label:"戻る", fn:openWarehouse }]); return; }
       const i = G.warehouse.indexOf(it); if (i < 0) return;
-      G.inv.push(G.warehouse.splice(i,1)[0]); saveGame(); openWarehouse();
+      G.inv.push(G.warehouse.splice(i,1)[0]); saveGame();
+      const got = recheckSparks();
+      if (got.length) modal("💡 レシピを思いついた", got.map(n => "「" + n + "」").join("\n"), null, [{ label:"戻る", primary:true, fn:openWarehouse }]);
+      else openWarehouse();
     }));
   });
 }
