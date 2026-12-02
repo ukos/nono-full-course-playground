@@ -52,6 +52,7 @@
   .title-logo { width: 100%; border-radius: 8px; display: block; margin-bottom: 12px; }
   .title-sub { text-align: center; color: #ffd968; letter-spacing: 2px; margin-bottom: 16px; font-size: 14px; }
   img.monster-img { width: 100%; max-height: 300px; object-fit: cover; border-radius: 6px; border: 1px solid #555; display: block; }
+  img.uncooked { filter: blur(6px); }
 
   .star { color: #ffd968; }
   .muted { color: #888; font-size: 12px; }
@@ -128,7 +129,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.13</div>
+  <div class="version-label">v1.14</div>
 </div>
 
 <!-- 街画面 -->
@@ -1532,6 +1533,7 @@ function openCookbookGroup(d, key, back) {
           "<div class='status-line'>材料：" + r.needs.join("・") + "</div>" +
           "<div class='status-line'>効果：HP " + (r.hp >= 999 ? "全回復" : "+" + r.hp) + (r.mp ? "／MP +" + r.mp : "") + "／満腹度 +" + r.hunger + (r.buff ? "／" + r.buff + "バフ" : "") + "</div>";
         const img = document.createElement("img"); img.src = "assets/dishes/" + r.img + ".jpg"; img.className = "monster-img"; img.style.marginTop = "6px"; img.loading = "lazy";
+        if (!cooked) img.classList.add("uncooked");
         div.appendChild(img);
       } else {
         div.innerHTML = "<span class='nm'>？？？</span> <span class='muted'>" + (r.place === "base" ? "拠点" : "キャンプ") + "／難易度" + r.diff + "／適正調理Lv" + recipeReqLv(r) + "</span>" +
