@@ -127,7 +127,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v0.95</div>
+  <div class="version-label">v0.96</div>
 </div>
 
 <!-- 街画面 -->
@@ -1012,7 +1012,7 @@ const $ = id => document.getElementById(id);
 function rnd(n) { return Math.floor(Math.random() * n); }
 function pick(arr) { return arr[rnd(arr.length)]; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-function showScreen(id) { for (const el of document.querySelectorAll(".screen")) el.classList.remove("active"); $(id).classList.add("active"); window.scrollTo(0,0); }
+function showScreen(id) { if (id !== "screen-dungeon" && typeof stopStick === "function") stopStick(); for (const el of document.querySelectorAll(".screen")) el.classList.remove("active"); $(id).classList.add("active"); window.scrollTo(0,0); }
 function modal(title, text, img, buttons) {
   $("modal-title").textContent = title; $("modal-text").textContent = text || "";
   const im = $("modal-img"); if (img) { im.src = img; im.style.display = "block"; } else { im.style.display = "none"; im.src = ""; }
@@ -1947,8 +1947,11 @@ function checkMapPickup() {
     [{ label:"探索に戻る", primary:true, fn:() => { showScreen("screen-dungeon"); renderDungeon(); } }]);
   return true;
 }
+/* 探索画面が前面にあり、戦闘中でもお知らせ表示中でもないときだけ歩ける（v0.96） */
+function canWalk() { return !!DUN && !BTL && $("screen-dungeon").classList.contains("active") && !$("modal-bg").classList.contains("active"); }
+function stopStick() { stickDir = null; if (stickTimer) { clearInterval(stickTimer); stickTimer = null; } const k = $("stick-knob"); if (k) k.style.transform = "translate(0px,0px)"; }
 function stepVec(dx, dy) {
-  if (!DUN) return;
+  if (!canWalk()) return;
   const nx = DUN.x + dx, ny = DUN.y + dy;
   if (cellAt(nx, ny) === 1) { return; }
   DUN.x = nx; DUN.y = ny; onStep();
@@ -1959,7 +1962,8 @@ function stepStrafe(sign) { const d = DIRS[DUN.dir]; stepVec(d[1] * sign, -d[0] 
 /* スティック（ドラッグ／長押しで前後左右へ連続移動） */
 let stickDir = null, stickTimer = null;
 function stickApply() {
-  if (!stickDir || !DUN || BTL) return;
+  if (!stickDir) return;
+  if (!canWalk()) { stopStick(); return; }
   if (stickDir === "U") stepForward(1);
   else if (stickDir === "D") stepForward(-1);
   else if (stickDir === "L") stepStrafe(1);
@@ -1984,6 +1988,7 @@ function setupStick() {
   const end = e => { if (e.pointerId !== pid) return; pid = null; stickDir = null; setKnob(0, 0); if (stickTimer) { clearInterval(stickTimer); stickTimer = null; } };
   el.addEventListener("pointerup", end);
   el.addEventListener("pointercancel", end);
+  el.addEventListener("lostpointercapture", end);
 }
 function onStep() {
   G.steps++;
