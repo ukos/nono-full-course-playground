@@ -61,6 +61,7 @@
   .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .menu-grid .btn { margin: 0; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; padding: 8px 6px; }
   .menu-grid .btn.wide { grid-column: 1 / -1; }
+  img.sword-img { object-fit: contain; background: #000; }
   /* 汎用リスト画面：戻るボタンを最上段に固定（v0.86） */
   .list-head { position: fixed; top: 0; left: 0; right: 0; max-width: 560px; margin: 0 auto; z-index: 20; background: #000; padding: calc(8px + env(safe-area-inset-top)) 8px 6px; }
   #screen-list { padding-top: calc(54px + env(safe-area-inset-top)); }
@@ -126,7 +127,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v0.93</div>
+  <div class="version-label">v0.94</div>
 </div>
 
 <!-- 街画面 -->
@@ -158,7 +159,8 @@
   </div>
   <div class="menu-cat">その他</div>
   <div class="menu-grid">
-    <button class="btn wide" id="btn-status-base">ステータス・所持素材</button>
+    <button class="btn" id="btn-swords-base">聖剣</button>
+    <button class="btn" id="btn-status-base">ステータス<small>所持素材</small></button>
     <button class="btn" id="btn-bgm-base">BGM：オン</button>
     <button class="btn" id="btn-to-title">タイトルへ戻る</button>
   </div>
@@ -1288,59 +1290,83 @@ function openPreserve() {
   });
 }
 /* レシピ図鑑 */
-let cookbookTab = 1;
-function openCookbook(ret, tab) {
-  const SETS = { 1:RECIPES, 2:RECIPES2, 3:RECIPES3, 4:RECIPES4, 5:RECIPES5, 6:RECIPES6, 7:RECIPES7 };
-  const UNL = { 1:() => true, 2:part2Unlocked, 3:part3Unlocked, 4:part4Unlocked, 5:part5Unlocked, 6:part6Unlocked, 7:part7Unlocked };
-  const parts = [1,2,3,4,5,6,7].filter(d => UNL[d]());
-  if (tab) cookbookTab = tab;
-  if (!parts.includes(cookbookTab)) cookbookTab = 1;
-  const back = ret || "screen-base";
+/* レシピ図鑑（v0.94）： 分類一覧 → 選んだ分類の料理一覧 */
+const COOK_SETS = () => ({ 1:RECIPES, 2:RECIPES2, 3:RECIPES3, 4:RECIPES4, 5:RECIPES5, 6:RECIPES6, 7:RECIPES7 });
+function unlockedParts() { const U = { 1:() => true, 2:part2Unlocked, 3:part3Unlocked, 4:part4Unlocked, 5:part5Unlocked, 6:part6Unlocked, 7:part7Unlocked }; return [1,2,3,4,5,6,7].filter(d => U[d]()); }
+const COOK_GROUPS = [
+  ["star", "★ フルコース", r => r.star],
+  ["camp", "キャンプ料理", r => !r.star && r.place !== "base"],
+  ["base", "拠点料理", r => !r.star && r.place === "base"]
+];
+function cookbookStatus() {
+  const SETS = COOK_SETS();
   const starsOf = d => SETS[d].filter(x => x.star && G.cookedRecipes.includes(x.id)).length;
-  const fc = parts.map(d => (d === 1 ? "伝説のフルコース " : DUNGEON_SHORT[d]) + starsOf(d) + "/5").join("・");
-  openList("レシピ図鑑", fc + "　思いついたレシピ " + G.knownRecipes.length + "/" + RECIPES_ALL.length + "　作った料理 " + G.cookedRecipes.length + "/" + RECIPES_ALL.length, body => {
-    // 分類1：ダンジョン（部）ごとのタブ（開放済みの部だけ）
-    if (parts.length > 1) {
-      const tabs = document.createElement("div"); tabs.className = "menu-grid"; tabs.style.margin = "8px 0 4px";
-      for (const d of parts) {
-        const rs = SETS[d], kn = rs.filter(r => G.knownRecipes.includes(r.id)).length;
-        const b = document.createElement("button"); b.className = "btn" + (d === cookbookTab ? " primary" : "");
-        b.innerHTML = DUNGEON_TITLE[d] + "<small>思いついた " + kn + "/" + rs.length + "</small>";
-        b.onclick = () => openCookbook(back, d);
-        tabs.appendChild(b);
-      }
-      body.appendChild(tabs);
-    }
-    // 分類2：★フルコース／キャンプ料理／拠点料理
-    const rs = SETS[cookbookTab];
-    const groups = [
-      ["★ フルコース", rs.filter(r => r.star)],
-      ["キャンプ料理", rs.filter(r => !r.star && r.place !== "base")],
-      ["拠点料理", rs.filter(r => !r.star && r.place === "base")]
-    ];
-    for (const [label, list] of groups) {
-      if (!list.length) continue;
-      const kn = list.filter(r => G.knownRecipes.includes(r.id)).length;
-      const h = document.createElement("div"); h.className = "menu-cat"; h.textContent = label + "（" + kn + "/" + list.length + "）";
-      body.appendChild(h);
-      for (const r of list) {
-        const known = G.knownRecipes.includes(r.id), cooked = G.cookedRecipes.includes(r.id);
-        const div = document.createElement("div"); div.className = "member-card";
-        if (known) {
-          div.innerHTML = "<span class='nm'>" + (r.star ? "<span class='star'>★</span>" : "") + r.name + "</span> <span class='muted'>" + (r.place === "base" ? "拠点" : "キャンプ") + "／難易度" + r.diff + (cooked ? "／調理済" : "") + "</span>" +
-            "<div class='status-line'>材料：" + r.needs.join("・") + "</div>" +
-            "<div class='status-line'>効果：HP " + (r.hp >= 999 ? "全回復" : "+" + r.hp) + (r.mp ? "／MP +" + r.mp : "") + "／満腹度 +" + r.hunger + (r.buff ? "／" + r.buff + "バフ" : "") + "</div>";
-          const img = document.createElement("img"); img.src = "assets/dishes/" + r.img + ".jpg"; img.className = "monster-img"; img.style.marginTop = "6px"; img.loading = "lazy";
-          if (!cooked) img.classList.add("silhouette");
-          div.appendChild(img);
-        } else {
-          div.innerHTML = "<span class='nm'>？？？</span> <span class='muted'>" + (r.place === "base" ? "拠点" : "キャンプ") + "／難易度" + r.diff + "</span>" +
-            "<div class='status-line'>材料のヒント：" + r.needs.map(n => n[0] + "…").join("・") + "（素材を手に入れ、調理Lvが適正に達すると思いつきます）</div>";
-        }
-        body.appendChild(div);
+  return unlockedParts().map(d => (d === 1 ? "伝説のフルコース " : DUNGEON_SHORT[d]) + starsOf(d) + "/5").join("・") + "　思いついたレシピ " + G.knownRecipes.length + "/" + RECIPES_ALL.length + "　作った料理 " + G.cookedRecipes.length + "/" + RECIPES_ALL.length;
+}
+function openCookbook(ret) {
+  const back = ret || "screen-base";
+  const SETS = COOK_SETS();
+  openList("レシピ図鑑", cookbookStatus(), body => {
+    for (const d of unlockedParts()) {
+      const h = document.createElement("div"); h.className = "menu-cat"; h.textContent = DUNGEON_TITLE[d]; body.appendChild(h);
+      const grid = document.createElement("div"); grid.className = "menu-grid"; body.appendChild(grid);
+      for (const [key, label, fn] of COOK_GROUPS) {
+        const list = SETS[d].filter(fn); if (!list.length) continue;
+        const kn = list.filter(r => G.knownRecipes.includes(r.id)).length, ck = list.filter(r => G.cookedRecipes.includes(r.id)).length;
+        const b = document.createElement("button"); b.className = "btn" + (key === "star" ? " wide primary" : "");
+        b.innerHTML = label + "<small>思いついた " + kn + "/" + list.length + (key === "star" ? "・作った " + ck + "/" + list.length : "") + "</small>";
+        b.onclick = () => openCookbookGroup(d, key, back);
+        grid.appendChild(b);
       }
     }
   }, back);
+}
+function openCookbookGroup(d, key, back) {
+  const g = COOK_GROUPS.find(x => x[0] === key);
+  const list = COOK_SETS()[d].filter(g[2]);
+  const kn = list.filter(r => G.knownRecipes.includes(r.id)).length;
+  openList(DUNGEON_TITLE[d] + "　" + g[1], "思いついた " + kn + "/" + list.length + "　作った " + list.filter(r => G.cookedRecipes.includes(r.id)).length + "/" + list.length, body => {
+    for (const r of list) {
+      const known = G.knownRecipes.includes(r.id), cooked = G.cookedRecipes.includes(r.id);
+      const div = document.createElement("div"); div.className = "member-card";
+      if (known) {
+        div.innerHTML = "<span class='nm'>" + (r.star ? "<span class='star'>★</span>" : "") + r.name + "</span> <span class='muted'>" + (r.place === "base" ? "拠点" : "キャンプ") + "／難易度" + r.diff + (cooked ? "／調理済" : "") + "</span>" +
+          "<div class='status-line'>材料：" + r.needs.join("・") + "</div>" +
+          "<div class='status-line'>効果：HP " + (r.hp >= 999 ? "全回復" : "+" + r.hp) + (r.mp ? "／MP +" + r.mp : "") + "／満腹度 +" + r.hunger + (r.buff ? "／" + r.buff + "バフ" : "") + "</div>";
+        const img = document.createElement("img"); img.src = "assets/dishes/" + r.img + ".jpg"; img.className = "monster-img"; img.style.marginTop = "6px"; img.loading = "lazy";
+        if (!cooked) img.classList.add("silhouette");
+        div.appendChild(img);
+      } else {
+        div.innerHTML = "<span class='nm'>？？？</span> <span class='muted'>" + (r.place === "base" ? "拠点" : "キャンプ") + "／難易度" + r.diff + "</span>" +
+          "<div class='status-line'>材料のヒント：" + r.needs.map(n => n[0] + "…").join("・") + "（素材を手に入れ、調理Lvが適正に達すると思いつきます）</div>";
+      }
+      body.appendChild(div);
+    }
+  }, () => openCookbook(back));
+}
+/* 聖剣の一覧（v0.94） */
+function openSwordList(ret) {
+  const owned = G.swords || [];
+  openList("聖剣", "所持 " + owned.length + "/7　全員の加護：基礎攻撃 +" + owned.length * 5 + "　装備した人は攻撃 +" + SWORD_EQUIP_ATK + "と固有の力（装備はステータス画面の武器から）", body => {
+    const parts = unlockedParts();
+    for (let d = 1; d <= 7; d++) {
+      const name = SWORD_NAMES[d], has = owned.includes(name);
+      if (!has && !parts.includes(d)) continue;
+      const div = document.createElement("div"); div.className = "member-card";
+      if (has) {
+        const o = G.party.find(p => p.equip && p.equip.w === name);
+        div.innerHTML = "<span class='nm'>⚔ " + name + "</span> <span class='muted'>" + DUNGEON_TITLE[d] + "</span>" +
+          "<div class='status-line'>固有の力：" + SWORD_EFFECT[d] + "</div>" +
+          "<div class='status-line'>装備：" + (o ? o.name : "だれも装備していない") + "</div>";
+        const img = document.createElement("img"); img.src = "assets/swords/" + SWORD_IMG[d] + ".jpg"; img.className = "monster-img sword-img"; img.style.marginTop = "6px"; img.loading = "lazy";
+        div.appendChild(img);
+      } else {
+        div.innerHTML = "<span class='nm'>？？？</span> <span class='muted'>" + DUNGEON_TITLE[d] + "</span>" +
+          "<div class='status-line'>" + DUNGEON_TITLE[d] + "の最奥の祭壇に眠っている（第5層の大物を倒すと道が開ける）</div>";
+      }
+      body.appendChild(div);
+    }
+  }, ret || "screen-base");
 }
 /* 倉庫 */
 function openWarehouse() {
@@ -2726,6 +2752,7 @@ function init() {
   $("btn-armor").onclick = () => openGearShop("a");
   $("btn-title-change").onclick = openTitle;
   $("btn-status-base").onclick = () => openStatus("screen-base");
+  $("btn-swords-base").onclick = () => openSwordList("screen-base");
   $("btn-to-title").onclick = () => { bgmSet("title"); showScreen("screen-title"); };
   if (document.addEventListener) document.addEventListener("pointerdown", () => bgmInit());
   setupStick();
@@ -2733,7 +2760,7 @@ function init() {
   if ($("btn-bgm")) $("btn-bgm").onclick = () => { bgmToggle(); syncBgmLabels(); };
   if ($("btn-bgm-base")) $("btn-bgm-base").onclick = () => { bgmToggle(); syncBgmLabels(); };
   syncBgmLabels();
-  $("btn-list-back").onclick = () => { if (listReturn === "screen-base") renderBase(); else if (listReturn === "screen-dungeon") { showScreen("screen-dungeon"); renderDungeon(); } else showScreen(listReturn); };
+  $("btn-list-back").onclick = () => { if (typeof listReturn === "function") listReturn(); else if (listReturn === "screen-base") renderBase(); else if (listReturn === "screen-dungeon") { showScreen("screen-dungeon"); renderDungeon(); } else showScreen(listReturn); };
   $("btn-turn-left").onclick = () => { if (DUN) { DUN.dir = (DUN.dir + 3) % 4; renderDungeon(); } };
   $("btn-turn-right").onclick = () => { if (DUN) { DUN.dir = (DUN.dir + 1) % 4; renderDungeon(); } };
   $("btn-forward").onclick = () => stepForward(1);
