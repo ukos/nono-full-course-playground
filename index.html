@@ -127,7 +127,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v0.99</div>
+  <div class="version-label">v1.00</div>
 </div>
 
 <!-- 街画面 -->
@@ -2656,7 +2656,12 @@ function bgmToggle() {
   bgmOn = !bgmOn;
   try { localStorage.setItem("full-course-bgm", bgmOn ? "on" : "off"); } catch (e) {}
   bgmInit();
-  if (AC && masterGain) masterGain.gain.linearRampToValueAtTime(bgmOn ? 0.5 : 0, AC.currentTime + 0.2);
+  if (AC && masterGain) {
+    // iOS Safari では開始点を置かない ramp が効かないため、いまの値で固定してから下げる（v1.00）
+    const g = masterGain.gain, now = AC.currentTime;
+    try { g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(bgmOn ? 0.5 : 0, now + 0.15); }
+    catch (e) { g.value = bgmOn ? 0.5 : 0; }
+  }
   return bgmOn;
 }
 function fmNote(t, freq, dur, o) {
@@ -2696,7 +2701,7 @@ function bgmScheduler() {
   if (!AC || AC.state !== "running") return;
   if (seqNext < AC.currentTime - 0.25) { seqNext = AC.currentTime + 0.05; seqStep = 0; }
   while (seqNext < AC.currentTime + 0.12) {
-    bgmStep(seqStep, seqNext);
+    if (bgmOn) bgmStep(seqStep, seqNext);   // オフの間は音符を作らない（曲の進行だけ進める）
     const th = THEMES[curTheme];
     seqNext += 60 / th.bpm / 4; seqStep++;
     if (seqStep % 16 === 0 && pendingTheme) { curTheme = pendingTheme; pendingTheme = null; seqStep = 0; }
