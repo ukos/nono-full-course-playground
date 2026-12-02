@@ -62,6 +62,7 @@
   .menu-grid .btn { margin: 0; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; padding: 8px 6px; }
   .menu-grid .btn.wide { grid-column: 1 / -1; }
   img.sword-img { object-fit: contain; background: #000; }
+  .btn.two-line small { display: block; font-size: 12px; color: #999; margin-top: 3px; white-space: normal; }
   /* 汎用リスト画面：戻るボタンを最上段に固定（v0.86） */
   .list-head { position: fixed; top: 0; left: 0; right: 0; max-width: 560px; margin: 0 auto; z-index: 20; background: #000; padding: calc(8px + env(safe-area-inset-top)) 8px 6px; }
   #screen-list { padding-top: calc(54px + env(safe-area-inset-top)); }
@@ -127,7 +128,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.03</div>
+  <div class="version-label">v1.04</div>
 </div>
 
 <!-- 街画面 -->
@@ -1057,7 +1058,7 @@ function countItem(name) { return G.inv.filter(i => i.name === name && i.state !
 function findItemIdx(name, preferFrozen) {
   let best = -1, bestScore = 1e9;
   G.inv.forEach((it, i) => { if (it.name !== name || it.state === "汚染" || it.state === "腐敗") return;
-    let sc = (it.daysLeft === null ? 999 : it.daysLeft) + (it.state === "保存" ? 500 : 0); if (preferFrozen && it.state === "凍結") sc -= 1000;
+    let sc = (it.daysLeft === null ? 999 : it.daysLeft) + (it.state === "保存" ? (G.cookUsePreserved ? -2000 : 500) : 0); if (preferFrozen && it.state === "凍結") sc -= 1000;
     if (sc < bestScore) { bestScore = sc; best = i; } });
   return best;
 }
@@ -1202,23 +1203,42 @@ function listBtn(body, label, fn, opts) {
   b.onclick = () => fn(); body.appendChild(b); return b;
 }
 /* 調理（キャンプ/拠点 共用） */
+/* 調理で使う素材の表示（v1.04）： 「モール肉［保存］」のように、実際に使う素材の状態を添える */
+function cookNeedsText(r, place) {
+  return r.needs.map(n => {
+    if (place === "base" && n === "水") return n;
+    const i = findItemIdx(n); if (i < 0) return n;
+    const it = G.inv[i];
+    return n + (it.state !== "通常" ? "［" + it.state + "］" : "");
+  }).join("・");
+}
 function openCook(place) {
   const atBase = place === "base";
   openList(atBase ? "拠点調理" : "キャンプ調理", "作る料理を選んでください" + (atBase ? "（拠点：水は自由に使える／成功率+20%）" : ""), body => {
     let any = false;
+    // 同じ素材が複数あるとき、どちらから使うか（v1.04）
+    const g = document.createElement("div"); g.className = "grid2"; g.style.margin = "6px 0";
+    for (const [v, label] of [[false, "新鮮な素材から使う"], [true, "保存食から使う"]]) {
+      const b = document.createElement("button"); b.className = "btn small" + (!!G.cookUsePreserved === v ? " primary" : ""); b.textContent = label;
+      b.onclick = () => { G.cookUsePreserved = v; saveGame(); openCook(place); };
+      g.appendChild(b);
+    }
+    body.appendChild(g);
     for (const r of RECIPES_ALL) {
       if (!G.knownRecipes.includes(r.id)) continue;
       if (r.place === "base" && !atBase) continue;
       const canMake = r.needs.every(n => (atBase && n === "水") || countItem(n) > 0);
       if (!canMake) continue;
       any = true;
-      listBtn(body, (r.star ? "★" : "") + r.name + "（" + r.needs.join("・") + "）", () => chooseCook(r, place));
+      const b = listBtn(body, "", () => chooseCook(r, place)); b.classList.add("two-line");
+      b.textContent = (r.star ? "★" : "") + r.name;
+      const sm = document.createElement("small"); sm.textContent = "使う素材：" + cookNeedsText(r, place); b.appendChild(sm);
     }
     if (!any) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "今作れる料理がありません。素材を手に入れると、調理Lvが足りていればレシピを思いつきます。"; body.appendChild(p); }
   }, atBase ? "screen-base" : "screen-dungeon");
 }
 function chooseCook(r, place) {
-  openList("誰が作る？", r.name + "（難易度" + r.diff + "／適正調理Lv" + (r.diff * 2) + "）", body => {
+  openList("誰が作る？", r.name + "（難易度" + r.diff + "／適正調理Lv" + (r.diff * 2) + "）　使う素材：" + cookNeedsText(r, place), body => {
     for (const m of aliveMembers()) {
       const rate = cookRate(m, r, place);
       listBtn(body, m.name + "（調理Lv" + m.skills["調理"].lv + "／成功率 " + rate + "%）", () => doCook(m, r, place));
