@@ -130,7 +130,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.18</div>
+  <div class="version-label">v1.19</div>
 </div>
 
 <!-- 街画面 -->
@@ -153,13 +153,13 @@
     <button class="btn" id="btn-armor">防具屋</button>
   </div>
   <div class="menu-grid" style="margin-top:6px;">
-    <button class="btn" id="btn-sell">素材を売る</button>
+    <button class="btn" id="btn-preserve">保存加工</button>
     <button class="btn" id="btn-warehouse">素材倉庫</button>
   </div>
   <div class="menu-grid cols3" style="margin-top:6px;">
-    <button class="btn" id="btn-base-cook">拠点調理</button>
-    <button class="btn" id="btn-preserve">保存加工</button>
+    <button class="btn" id="btn-swords-base">聖剣</button>
     <button class="btn" id="btn-cookbook-base">レシピ図鑑</button>
+    <button class="btn" id="btn-base-cook">拠点調理</button>
   </div>
   <div class="menu-grid cols3" style="margin-top:6px;">
     <button class="btn" id="btn-equip-base">装備</button>
@@ -167,9 +167,8 @@
     <button class="btn" id="btn-drop-base">捨てる</button>
   </div>
   <div class="menu-grid" style="margin-top:6px;">
-    <button class="btn" id="btn-swords-base">聖剣</button>
     <button class="btn" id="btn-bgm-base">BGM：オン</button>
-    <button class="btn wide" id="btn-to-title">タイトルへ戻る</button>
+    <button class="btn" id="btn-to-title">タイトルへ戻る</button>
   </div>
 </div>
 
@@ -1461,7 +1460,7 @@ function openItems(ret, mode) {
     if (G.inv.length) matSortBar(body, reopen);
     else { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "持っている素材はありません。"; body.appendChild(p); }
     sortMats(G.inv).forEach(it => listBtn2(body, it.name + (it.state !== "通常" ? "［" + it.state + "］" : ""), it.kg + "kg・" + freshText(it) + "・売値 " + matSellPrice(it) + "G", () => {
-      modal("捨てる", it.name + "（" + it.state + "）を捨てます。捨てた素材は戻りません。" + (back === "screen-base" ? "\n（街では「素材を売る」で売ることもできます）" : ""), null, [
+      modal("捨てる", it.name + "（" + it.state + "）を捨てます。捨てた素材は戻りません。" + (back === "screen-base" ? "\n（街の素材倉庫では売ることもできます）" : ""), null, [
         { label:"やめる", primary:true, fn:reopen },
         { label:"捨てる", fn:() => { const i = G.inv.indexOf(it); if (i >= 0) G.inv.splice(i, 1); saveGame(); reopen(); } }
       ]);
@@ -1579,20 +1578,38 @@ function openSwordList(ret) {
   }, ret || "screen-base");
 }
 /* 倉庫 */
+function whRow(body, it, actions) {
+  const p = document.createElement("p"); p.className = "status-line";
+  p.textContent = it.name + "（" + it.state + "／" + it.kg + "kg／" + freshText(it) + "／売値 " + matSellPrice(it) + "G）";
+  body.appendChild(p);
+  const g = document.createElement("div"); g.className = "grid-cmds"; g.style.gridTemplateColumns = "1fr 1fr"; g.style.margin = "2px 0 8px";
+  for (const a of actions) {
+    const b = document.createElement("button"); b.className = "btn small"; b.textContent = a.label; b.onclick = a.fn; g.appendChild(b);
+  }
+  body.appendChild(g);
+}
 function openWarehouse() {
-  openList("素材倉庫", "所持 " + invWeight().toFixed(1) + "kg / " + carryCap() + "kg　倉庫 " + G.warehouse.length + "個", body => {
+  openList("素材倉庫", "所持 " + invWeight().toFixed(1) + "kg / " + carryCap() + "kg　倉庫 " + G.warehouse.length + "個　所持金 " + G.gold + "G", body => {
     matSortBar(body, openWarehouse);
-    const h1 = document.createElement("h3"); h1.textContent = "預ける（所持素材）"; body.appendChild(h1);
-    sortMats(G.inv).forEach(it => listBtn(body, it.name + "（" + it.state + "／" + matSellPrice(it) + "G）を預ける", () => { const i = G.inv.indexOf(it); if (i < 0) return; G.warehouse.push(G.inv.splice(i,1)[0]); saveGame(); openWarehouse(); }));
-    const h2 = document.createElement("h3"); h2.textContent = "引き出す（倉庫）"; body.appendChild(h2);
-    sortMats(G.warehouse).forEach(it => listBtn(body, it.name + "（" + it.state + "／" + matSellPrice(it) + "G）を引き出す", () => {
-      if (invWeight() + it.kg > carryCap() + 0.001) { modal("持てない", "所持上限を超えます。", null, [{ label:"戻る", fn:openWarehouse }]); return; }
-      const i = G.warehouse.indexOf(it); if (i < 0) return;
-      G.inv.push(G.warehouse.splice(i,1)[0]); saveGame();
-      const got = recheckSparks();
-      if (got.length) modal("💡 レシピを思いついた", got.map(n => "「" + n + "」").join("\n"), null, [{ label:"戻る", primary:true, fn:openWarehouse }]);
-      else openWarehouse();
-    }));
+    const h1 = document.createElement("h3"); h1.textContent = "所持素材（預ける・売る）"; body.appendChild(h1);
+    if (!G.inv.length) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "所持素材がありません。"; body.appendChild(p); }
+    sortMats(G.inv).forEach(it => whRow(body, it, [
+      { label:"預ける", fn:() => { const i = G.inv.indexOf(it); if (i < 0) return; G.warehouse.push(G.inv.splice(i,1)[0]); saveGame(); openWarehouse(); } },
+      { label:"売る " + matSellPrice(it) + "G", fn:() => { const i = G.inv.indexOf(it); if (i < 0) return; G.gold += matSellPrice(it); G.inv.splice(i,1); saveGame(); openWarehouse(); } }
+    ]));
+    const h2 = document.createElement("h3"); h2.textContent = "倉庫（引き出す・売る）"; body.appendChild(h2);
+    if (!G.warehouse.length) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "倉庫は空です。"; body.appendChild(p); }
+    sortMats(G.warehouse).forEach(it => whRow(body, it, [
+      { label:"引き出す", fn:() => {
+        if (invWeight() + it.kg > carryCap() + 0.001) { modal("持てない", "所持上限を超えます。", null, [{ label:"戻る", fn:openWarehouse }]); return; }
+        const i = G.warehouse.indexOf(it); if (i < 0) return;
+        G.inv.push(G.warehouse.splice(i,1)[0]); saveGame();
+        const got = recheckSparks();
+        if (got.length) modal("💡 レシピを思いついた", got.map(n => "「" + n + "」").join("\n"), null, [{ label:"戻る", primary:true, fn:openWarehouse }]);
+        else openWarehouse();
+      } },
+      { label:"売る " + matSellPrice(it) + "G", fn:() => { const i = G.warehouse.indexOf(it); if (i < 0) return; G.gold += matSellPrice(it); G.warehouse.splice(i,1); saveGame(); openWarehouse(); } }
+    ]));
   });
 }
 /* 売却 */
@@ -3104,7 +3121,7 @@ function init() {
   $("btn-preserve").onclick = openPreserve;
   $("btn-cookbook-base").onclick = () => openCookbook("screen-base");
   $("btn-warehouse").onclick = openWarehouse;
-  $("btn-sell").onclick = openSell;
+
   $("btn-scroll").onclick = openScroll;
   $("btn-weapon").onclick = () => openGearShop("w");
   $("btn-armor").onclick = () => openGearShop("a");
