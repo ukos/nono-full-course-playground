@@ -67,6 +67,8 @@
   .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .menu-grid.cols3 { grid-template-columns: 1fr 1fr 1fr; }
   .menu-grid .btn { margin: 0; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; padding: 8px 6px; }
+  #btn-camp-cook, #btn-kit-cook { text-align: center; }
+  .grid-eq .btn { min-height: 0; padding: 12px 6px; }
   .menu-grid .btn.wide { grid-column: 1 / -1; }
   img.sword-img { object-fit: contain; background: #000; }
   .btn.two-line small { display: block; font-size: 12px; color: #999; margin-top: 3px; white-space: normal; }
@@ -141,7 +143,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.25</div>
+  <div class="version-label">v1.26</div>
 </div>
 
 <!-- 街画面 -->
@@ -176,7 +178,7 @@
     <button class="btn" id="btn-cookbook-base">レシピ図鑑</button>
     <button class="btn" id="btn-base-cook">拠点調理</button>
   </div>
-  <div class="menu-grid cols3" style="margin-top:6px;">
+  <div class="menu-grid cols3 grid-eq" style="margin-top:6px;">
     <button class="btn" id="btn-equip-base">装備</button>
     <button class="btn" id="btn-eat-base">食べる</button>
     <button class="btn" id="btn-drop-base">捨てる</button>
@@ -227,7 +229,7 @@
   <button class="btn" id="btn-camp-cook" style="display:none;">キャンプ調理</button>
   <button class="btn" id="btn-kit-cook" style="display:none;">簡易調理</button>
   <button class="btn" id="btn-get-water" style="display:none;">水を採取する</button>
-  <div class="menu-grid cols3" style="margin:6px 0;">
+  <div class="menu-grid cols3 grid-eq" style="margin:6px 0;">
     <button class="btn" id="btn-equip-dungeon">装備</button>
     <button class="btn" id="btn-eat-dungeon">食べる</button>
     <button class="btn" id="btn-drop-dungeon">捨てる</button>
