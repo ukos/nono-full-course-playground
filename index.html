@@ -22,6 +22,9 @@
   .screen { display: none; }
   .screen.active { display: block; }
   #screen-title { position: relative; min-height: calc(100dvh - 16px); }
+  #screen-base { position: relative; }
+  .town-banner { width: 100%; display: block; border-radius: 6px; margin: 0 0 6px; }
+  .bgm-corner { position: absolute; top: 8px; right: 8px; width: auto; margin: 0; padding: 6px 10px; font-size: 13px; text-align: center; z-index: 5; }
   .version-label { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 12px; color: #777; }
   .btn { display: block; width: 100%; padding: 12px 14px; margin: 6px 0; background: #111; color: #eee;
          border: 1px solid #888; border-radius: 6px; font-size: 16px; text-align: left; white-space: nowrap;
@@ -130,21 +133,22 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.19</div>
+  <div class="version-label">v1.20</div>
 </div>
 
 <!-- 街画面 -->
 <div id="screen-base" class="screen">
+  <img class="town-banner" src="assets/scenes/town-banner.jpg" alt="街の風景">
+  <button class="btn bgm-corner" id="btn-bgm-base">BGM：オン</button>
   <h2>街</h2>
   <div class="status-line" id="base-status"></div>
   <div id="base-members"></div>
   <button class="btn primary" id="btn-depart">出発（ダンジョンへ）</button>
   <div class="menu-cat">施設</div>
-  <div class="menu-grid">
+  <div class="menu-grid cols3">
+    <button class="btn" id="btn-temple">神殿</button>
     <button class="btn" id="btn-guild">冒険者ギルド</button>
     <button class="btn" id="btn-inn">宿屋<small>1人30G・全回復</small></button>
-    <button class="btn" id="btn-temple">神殿</button>
-    <button class="btn" id="btn-title-change">肩書きの変更</button>
   </div>
   <div class="menu-cat">店</div>
   <div class="menu-grid cols3">
@@ -156,7 +160,8 @@
     <button class="btn" id="btn-preserve">保存加工</button>
     <button class="btn" id="btn-warehouse">素材倉庫</button>
   </div>
-  <div class="menu-grid cols3" style="margin-top:6px;">
+  <div class="menu-cat">その他</div>
+  <div class="menu-grid cols3">
     <button class="btn" id="btn-swords-base">聖剣</button>
     <button class="btn" id="btn-cookbook-base">レシピ図鑑</button>
     <button class="btn" id="btn-base-cook">拠点調理</button>
@@ -167,7 +172,7 @@
     <button class="btn" id="btn-drop-base">捨てる</button>
   </div>
   <div class="menu-grid" style="margin-top:6px;">
-    <button class="btn" id="btn-bgm-base">BGM：オン</button>
+    <button class="btn" id="btn-title-change">肩書きの変更</button>
     <button class="btn" id="btn-to-title">タイトルへ戻る</button>
   </div>
 </div>
