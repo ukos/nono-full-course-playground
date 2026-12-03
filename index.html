@@ -135,7 +135,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.21</div>
+  <div class="version-label">v1.22</div>
 </div>
 
 <!-- 街画面 -->
@@ -1260,8 +1260,7 @@ window.addEventListener("resize", () => { for (const id of ["base-members","dung
 function renderBase() {
   bgmSet("town");
   showScreen("screen-base");
-  const starN = rs => G.cookedRecipes.filter(id => rs.find(r => r.id === id && r.star)).length;
-  $("base-status").innerHTML = G.day + "日目<br>所持金 " + G.gold + "G　所持素材 " + G.inv.length + "個（" + invWeight().toFixed(1) + "kg / " + carryCap() + "kg）<br>到達：第" + G.deepest + "層" + (G.deepest2 ? "・大樹 第" + G.deepest2 + "層" : "") + (G.deepest3 ? "・天空 第" + G.deepest3 + "層" : "") + (G.deepest4 ? "・深海 第" + G.deepest4 + "層" : "") + (G.deepest5 ? "・砂海 第" + G.deepest5 + "層" : "") + (G.deepest6 ? "・氷結 第" + G.deepest6 + "層" : "") + (G.deepest7 ? "・月夜 第" + G.deepest7 + "層" : "") + "　フルコース " + starN(RECIPES) + "/5" + (part2Unlocked() ? "・大樹 " + starN(RECIPES2) + "/5" : "") + (part3Unlocked() ? "・天空 " + starN(RECIPES3) + "/5" : "") + (part4Unlocked() ? "・深海 " + starN(RECIPES4) + "/5" : "") + (part5Unlocked() ? "・砂海 " + starN(RECIPES5) + "/5" : "") + (part6Unlocked() ? "・氷結 " + starN(RECIPES6) + "/5" : "") + (part7Unlocked() ? "・月夜 " + starN(RECIPES7) + "/5" : "");
+  $("base-status").innerHTML = G.day + "日目<br>所持金 " + G.gold + "G　所持素材 " + G.inv.length + "個（" + invWeight().toFixed(1) + "kg / " + carryCap() + "kg）";
   memberStrip("base-members", "base");
 }
 /* 汎用リスト画面 */
