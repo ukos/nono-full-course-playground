@@ -60,6 +60,7 @@
   /* 街メニュー：分類見出し＋2列（v0.85） */
   .menu-cat { font-size: 12px; color: #b9a25a; letter-spacing: 1px; margin: 12px 2px 4px; }
   .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .menu-grid.cols3 { grid-template-columns: 1fr 1fr 1fr; }
   .menu-grid .btn { margin: 0; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; padding: 8px 6px; }
   .menu-grid .btn.wide { grid-column: 1 / -1; }
   img.sword-img { object-fit: contain; background: #000; }
@@ -129,7 +130,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.14</div>
+  <div class="version-label">v1.15</div>
 </div>
 
 <!-- 街画面 -->
@@ -208,9 +209,10 @@
   </div>
   <button class="btn" id="btn-camp-cook" style="display:none;">キャンプ調理</button>
   <button class="btn" id="btn-get-water" style="display:none;">水を採取する</button>
-  <div class="menu-grid" style="margin:6px 0;">
-    <button class="btn" id="btn-status-dungeon">ステータス<small>所持素材</small></button>
-    <button class="btn" id="btn-items-dungeon">持ち物<small>食べる・捨てる</small></button>
+  <div class="menu-grid cols3" style="margin:6px 0;">
+    <button class="btn" id="btn-equip-dungeon">装備</button>
+    <button class="btn" id="btn-eat-dungeon">食べる</button>
+    <button class="btn" id="btn-drop-dungeon">捨てる</button>
   </div>
   <div class="panel"><div class="log" id="dungeon-log"></div></div>
 </div>
@@ -1417,6 +1419,8 @@ function listBtn2(body, main, sub, fn) { const b = listBtn(body, main, fn); b.cl
 function isEdible(it) { return (it.name === "野草" || it.name === ANTIDOTE || it.state === "保存") && it.state !== "汚染" && it.state !== "腐敗"; }
 function eatHeal(it) { return it.name === ANTIDOTE ? 0 : it.name === "野草" ? 10 : 15; }
 function eatEffectText(it) { return it.name === ANTIDOTE ? "毒が治る" : "HP+" + eatHeal(it) + "・満腹度+10" + (it.name === "野草" ? "・3割で毒が治る" : ""); }
+function freshText(it) { return it.daysLeft !== null && it.daysLeft !== undefined ? "あと" + it.daysLeft + "日" : "腐らない"; }
+function groupFreshText(items) { const ds = items.map(i => i.daysLeft).filter(d => d !== null && d !== undefined); return ds.length ? "あと" + Math.min.apply(null, ds) + "日" : "腐らない"; }
 /* 食べた効果を与え、結果の文を返す（戦闘・持ち物で共通、v1.12） */
 function applyEat(m, it) {
   const heal = eatHeal(it), before = m.hp;
@@ -1426,11 +1430,12 @@ function applyEat(m, it) {
   if (m.poison && (it.name === ANTIDOTE || (it.name === "野草" && Math.random() < HERB_CURE_RATE))) { m.poison = false; cured = true; }
   return m.name + " は " + it.name + " を食べた" + (heal ? "（HP +" + (m.hp - before) + "）" : "") + (cured ? "。毒が治った！" : (m.poison && it.name === "野草" ? "。毒は治らなかった" : ""));
 }
-function openItems(ret) {
+function openItems(ret, mode) {
   const back = ret || "screen-base";
-  const reopen = () => openItems(back);
-  openList("持ち物", "所持 " + G.inv.length + "個（" + invWeight().toFixed(1) + "kg / " + carryCap() + "kg）", body => {
-    const h1 = document.createElement("h3"); h1.textContent = "食べる"; body.appendChild(h1);
+  const reopen = () => openItems(back, mode);
+  openList(mode === "eat" ? "食べる" : mode === "drop" ? "捨てる" : "持ち物", "所持 " + G.inv.length + "個（" + invWeight().toFixed(1) + "kg / " + carryCap() + "kg）", body => {
+    if (mode !== "drop") {
+    if (!mode) { const h1 = document.createElement("h3"); h1.textContent = "食べる"; body.appendChild(h1); }
     const edible = G.inv.filter(isEdible);
     if (!edible.length) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "食べられるもの（野草・毒消し草・保存加工した素材）がありません。"; body.appendChild(p); }
     // 同じ名前・状態はまとめて1行に
@@ -1438,9 +1443,11 @@ function openItems(ret) {
     for (const it of edible) { const k = it.name + "|" + it.state; (groups[k] = groups[k] || []).push(it); }
     for (const k of Object.keys(groups)) {
       const it = groups[k][0];
-      listBtn2(body, it.name + (it.state !== "通常" ? "［" + it.state + "］" : "") + " ×" + groups[k].length, eatEffectText(it), () => chooseEater(it, back));
+      listBtn2(body, it.name + (it.state !== "通常" ? "［" + it.state + "］" : "") + " ×" + groups[k].length, eatEffectText(it) + "｜" + it.kg + "kg・" + groupFreshText(groups[k]), () => chooseEater(it, back, mode));
     }
-    const h2 = document.createElement("h3"); h2.textContent = "捨てる（押すと確認）"; body.appendChild(h2);
+    }
+    if (mode !== "eat") {
+    if (!mode) { const h2 = document.createElement("h3"); h2.textContent = "捨てる（押すと確認）"; body.appendChild(h2); }
     const bad = G.inv.filter(it => it.state === "汚染" || it.state === "腐敗");
     if (bad.length) listBtn2(body, "傷んだ素材をまとめて捨てる", "汚染・腐敗 " + bad.length + "個", () => {
       modal("まとめて捨てる", "汚染・腐敗した素材 " + bad.length + "個を捨てます。捨てた素材は戻りません。", null, [
@@ -1450,27 +1457,28 @@ function openItems(ret) {
     });
     if (G.inv.length) matSortBar(body, reopen);
     else { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "持っている素材はありません。"; body.appendChild(p); }
-    sortMats(G.inv).forEach(it => listBtn2(body, it.name + (it.state !== "通常" ? "［" + it.state + "］" : ""), it.kg + "kg・売値 " + matSellPrice(it) + "G", () => {
+    sortMats(G.inv).forEach(it => listBtn2(body, it.name + (it.state !== "通常" ? "［" + it.state + "］" : ""), it.kg + "kg・" + freshText(it) + "・売値 " + matSellPrice(it) + "G", () => {
       modal("捨てる", it.name + "（" + it.state + "）を捨てます。捨てた素材は戻りません。" + (back === "screen-base" ? "\n（街では「素材を売る」で売ることもできます）" : ""), null, [
         { label:"やめる", primary:true, fn:reopen },
         { label:"捨てる", fn:() => { const i = G.inv.indexOf(it); if (i >= 0) G.inv.splice(i, 1); saveGame(); reopen(); } }
       ]);
     }));
+    }
   }, back);
 }
-function chooseEater(it, back) {
-  openList("誰が食べる？", it.name + "（" + it.state + "）　" + eatEffectText(it), body => {
+function chooseEater(it, back, mode) {
+  openList("誰が食べる？", it.name + "（" + it.state + "）　" + eatEffectText(it) + "　" + it.kg + "kg・" + freshText(it), body => {
     for (const m of aliveMembers()) {
       listBtn2(body, m.name + (m.poison ? "［毒］" : ""), "HP " + m.hp + "/" + maxHp(m) + "・満腹度 " + m.hunger, () => {
-        const i = G.inv.indexOf(it); if (i < 0) { openItems(back); return; }
+        const i = G.inv.indexOf(it); if (i < 0) { openItems(back, mode); return; }
         G.inv.splice(i, 1);
         const msg = applyEat(m, it);
         saveGame();
-        modal("食べた", msg + "\nHP " + m.hp + "/" + maxHp(m) + "　満腹度 " + m.hunger + (m.poison ? "　毒" : ""), null, [{ label:"持ち物に戻る", primary:true, fn:() => openItems(back) }]);
+        modal("食べた", msg + "\nHP " + m.hp + "/" + maxHp(m) + "　満腹度 " + m.hunger + (m.poison ? "　毒" : ""), null, [{ label: mode === "eat" ? "食べるに戻る" : "持ち物に戻る", primary:true, fn:() => openItems(back, mode) }]);
       });
     }
     const p = document.createElement("p"); p.className = "status-line"; p.textContent = "戦闘不能のメンバーは食べられません（神殿か宿屋で回復）。"; body.appendChild(p);
-  }, () => openItems(back));
+  }, () => openItems(back, mode));
 }
 function openPreserve() {
   openList("保存加工", "塩漬け・燻製にすると重さが半分になり、日持ちが延び、保存食としてそのまま食べられます（HP+15）", body => {
@@ -1693,7 +1701,7 @@ function openGearShop(kind) {
   });
 }
 /* 装備の付け替え（ステータス画面から） */
-function openEquip(m, kind, ret) {
+function openEquip(m, kind, ret, equipOnly) {
   const isW = kind === "w";
   const items = isW ? WEAPONS : ARMORS;
   const itemOf = v => isW ? weaponItem(v) : ARMORS[v];
@@ -1702,17 +1710,17 @@ function openEquip(m, kind, ret) {
   if (!m.equip) m.equip = { w:null, a:null };
   openList(m.name + " の" + (isW ? "武器" : "防具"), "現在：" + (m.equip[kind] != null ? itemOf(m.equip[kind]).name : "なし"), body => {
     if (m.equip[kind] != null) listBtn(body, "外す（" + itemOf(m.equip[kind]).name + "）", () => {
-      stash(m.equip[kind]); m.equip[kind] = null; saveGame(); openStatus(ret);
+      stash(m.equip[kind]); m.equip[kind] = null; saveGame(); openStatus(ret, equipOnly);
     });
     let any = false;
     if (isW) for (const sw of freeSwords()) {
       any = true;
       listBtn(body, "⚔ " + sw + "（攻撃+" + SWORD_EQUIP_ATK + "・" + SWORD_EFFECT[swordNo(sw)] + "）を装備", () => {
-        stash(m.equip.w); m.equip.w = sw; saveGame(); openStatus(ret);
+        stash(m.equip.w); m.equip.w = sw; saveGame(); openStatus(ret, equipOnly);
       }, { primary: true });
     }
     const mine = G.gear.filter(g => g.kind === kind);
-    if (mine.length > 1) gearSortBar(body, () => openEquip(m, kind, ret));
+    if (mine.length > 1) gearSortBar(body, () => openEquip(m, kind, ret, equipOnly));
     sortGear(mine).forEach(g => {
       any = true;
       const it = items[g.idx];
@@ -1720,11 +1728,11 @@ function openEquip(m, kind, ret) {
         const gi = G.gear.indexOf(g); if (gi < 0) return;
         G.gear.splice(gi, 1);
         stash(m.equip[kind]);
-        m.equip[kind] = g.idx; saveGame(); openStatus(ret);
+        m.equip[kind] = g.idx; saveGame(); openStatus(ret, equipOnly);
       });
     });
     if (!any && m.equip[kind] == null) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "所持している" + (isW ? "武器" : "防具") + "がありません。街の" + (isW ? "武器屋" : "防具屋") + "で買うか、モンスターのドロップを待ちましょう。"; body.appendChild(p); }
-  }, ret || "screen-base");
+  }, equipOnly ? () => openStatus(ret, true) : (ret || "screen-base"));
 }
 /* 肩書き変更 */
 function openTitle() {
@@ -1811,8 +1819,8 @@ function openTemple() {
   modal("神殿", "静かな神殿。全滅したパーティはここに運ばれ、リーダー1人だけが神の加護で復活する。\n（復活したリーダーは、宿屋や食事で仲間を立て直せる）", null, [{ label:"戻る", primary:true, fn:renderBase }]);
 }
 /* ステータス */
-function openStatus(ret) {
-  openList("ステータス・所持素材", G.day + "日目　所持金 " + G.gold + "G　" + invWeight().toFixed(1) + "kg / " + carryCap() + "kg", body => {
+function openStatus(ret, equipOnly) {
+  openList(equipOnly ? "装備" : "ステータス・所持素材", G.day + "日目　所持金 " + G.gold + "G　" + invWeight().toFixed(1) + "kg / " + carryCap() + "kg", body => {
     for (const m of G.party) {
       const div = document.createElement("div"); div.className = "member-card";
       const sk = ALL_SKILLS.map(s => s + " Lv" + m.skills[s].lv).join("／");
@@ -1823,8 +1831,8 @@ function openStatus(ret) {
         "<div class='status-line'>スキル：" + sk + "</div><div class='status-line'>魔法：" + mg + "</div><div class='status-line'>呪文：" + sp + "</div>" +
         "<div class='status-line'>装備：武器 " + (m.equip && m.equip.w != null ? weaponItem(m.equip.w).name + "（攻撃+" + weaponItem(m.equip.w).atk + (typeof m.equip.w === "string" ? "・" + SWORD_EFFECT[swordNo(m.equip.w)] : "") + "）" : "なし") + "／防具 " + (m.equip && m.equip.a != null ? ARMORS[m.equip.a].name + "（防御+" + ARMORS[m.equip.a].def + "）" : "なし") + "</div>";
       body.appendChild(div);
-      listBtn(body, m.name + " の武器を変更", () => openEquip(m, "w", ret));
-      listBtn(body, m.name + " の防具を変更", () => openEquip(m, "a", ret));
+      listBtn(body, m.name + " の武器を変更", () => openEquip(m, "w", ret, equipOnly));
+      listBtn(body, m.name + " の防具を変更", () => openEquip(m, "a", ret, equipOnly));
     }
     const hS = document.createElement("h3"); hS.textContent = "聖剣・秘伝のスクロール"; body.appendChild(hS);
     const ps = document.createElement("p"); ps.className = "status-line";
@@ -1833,10 +1841,11 @@ function openStatus(ret) {
     if (G.secretScrolls > 0) {
       listBtn(body, "秘伝のスクロールを使う（Lv4/5の呪文を1つ習得）", () => {
         openList("誰が読む？", "秘伝のスクロール（残り " + G.secretScrolls + " 枚）", b2 => {
-          for (const m of G.party) listBtn(b2, m.name, () => useSecretScroll(m, ret));
-        }, ret || "screen-base");
+          for (const m of G.party) listBtn(b2, m.name, () => useSecretScroll(m, ret, equipOnly));
+        }, equipOnly ? () => openStatus(ret, true) : (ret || "screen-base"));
       });
     }
+    if (!equipOnly) {
     const h = document.createElement("h3"); h.textContent = "所持素材"; body.appendChild(h);
     if (!G.inv.length) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "（なし）"; body.appendChild(p); }
     for (const it of G.inv) {
@@ -1844,16 +1853,17 @@ function openStatus(ret) {
       p.textContent = it.name + "（" + it.state + "／" + it.kg + "kg" + (it.daysLeft !== null ? "／あと" + it.daysLeft + "日" : "／腐らない") + "）";
       body.appendChild(p);
     }
+    }
   }, ret || "screen-base");
 }
 
 /* 秘伝のスクロール: 未習得の Lv4（揃ったら Lv5）呪文からランダムで1つ習得（仕様 v0.54） */
-function useSecretScroll(m, ret) {
+function useSecretScroll(m, ret, equipOnly) {
   const pool4 = SPELLS.filter(s => s.lv === 4 && m.magic[s.attr] && !m.spells.includes(s.name));
   const pool = pool4.length ? pool4 : SPELLS.filter(s => s.lv === 5 && m.magic[s.attr] && !m.spells.includes(s.name));
   if (!pool.length) {
     modal("秘伝のスクロール", m.name + " が今覚えられる Lv4・Lv5 の呪文はありません（属性を始めたメンバーが対象です）。スクロールは消費されませんでした。", null,
-      [{ label:"戻る", primary:true, fn:() => openStatus(ret) }]);
+      [{ label:"戻る", primary:true, fn:() => openStatus(ret, equipOnly) }]);
     return;
   }
   const s = pick(pool);
@@ -1861,7 +1871,7 @@ function useSecretScroll(m, ret) {
   G.secretScrolls--;
   saveGame();
   modal("秘伝のスクロール", m.name + " は秘伝の呪文「" + s.name + "」（" + s.attr + " Lv" + s.lv + "）を覚えた！", null,
-    [{ label:"戻る", primary:true, fn:() => openStatus(ret) }]);
+    [{ label:"戻る", primary:true, fn:() => openStatus(ret, equipOnly) }]);
 }
 
 /* ================= ダンジョン ================= */
@@ -3114,8 +3124,9 @@ function init() {
   $("btn-get-water").onclick = () => { if (addItem("水", DUN.layer)) logLine("dungeon-log", "水を採取した。", "good"); else logLine("dungeon-log", "水を持てない（所持上限）。", "bad"); renderDungeon(); saveGame(); };
   $("btn-use-stairs").onclick = useStairs;
   $("btn-dissect-back").onclick = () => { showScreen("screen-dungeon"); renderDungeon(); };
-  $("btn-status-dungeon").onclick = () => openStatus("screen-dungeon");
-  $("btn-items-dungeon").onclick = () => openItems("screen-dungeon");
+  $("btn-equip-dungeon").onclick = () => openStatus("screen-dungeon", true);
+  $("btn-eat-dungeon").onclick = () => openItems("screen-dungeon", "eat");
+  $("btn-drop-dungeon").onclick = () => openItems("screen-dungeon", "drop");
   $("btn-items-base").onclick = () => openItems("screen-base");
   document.addEventListener("keydown", e => {
     if (!DUN || !$("screen-dungeon").classList.contains("active") || $("modal-bg").classList.contains("active")) return;
