@@ -143,7 +143,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.26</div>
+  <div class="version-label">v1.27</div>
 </div>
 
 <!-- 街画面 -->
@@ -2052,7 +2052,7 @@ function renderDungeon() {
   drawMinimap();
   $("hud-layer").textContent = (DUNGEON_SHORT[G.dungeon || 1] || "") + "第" + DUN.layer + "層 " + layerNames()[DUN.layer];
   $("hud-pos").textContent = "(" + DUN.x + "," + DUN.y + ") " + DIR_NAMES[DUN.dir] + "向き";
-  $("hud-day").textContent = G.day + "日目　" + G.gold + "G";
+  $("hud-day").textContent = "素材 " + G.inv.length + "個 " + invWeight().toFixed(1) + "kg/" + carryCap() + "kg";
   memberStrip("dungeon-members", "dungeon");
   const key = DUN.x + "," + DUN.y;
   $("btn-camp-cook").style.display = DUN.camps.has(key) || (DUN.events[key] && DUN.events[key].key === "camp") ? "block" : "none";
