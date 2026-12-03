@@ -100,6 +100,9 @@
   .move-btns { display: grid; grid-template-rows: 1fr 1fr 1fr; gap: 6px; height: 156px; }
   .move-btns .btn { text-align: center; margin: 0; height: 100%; display: flex; align-items: center; justify-content: center; padding: 0 10px; }
   .stick { position: relative; width: 156px; height: 156px; margin: 0 auto; border: 1px solid #666; border-radius: 50%; background: #111; touch-action: none; }
+  .st-rail { position: absolute; background: #050505; border: 1px solid #2c2c2c; border-radius: 8px; pointer-events: none; }
+  .st-rail-v { left: 50%; top: 8px; bottom: 8px; width: 40px; transform: translateX(-50%); }
+  .st-rail-h { top: 50%; left: 8px; right: 8px; height: 40px; transform: translateY(-50%); }
   .stick-knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: #333; border: 1px solid #999; pointer-events: none; }
   .st-a { position: absolute; color: #777; font-size: 11px; pointer-events: none; }
   .st-a.up { top: 3px; left: 50%; transform: translateX(-50%); }
@@ -143,7 +146,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.27</div>
+  <div class="version-label">v1.28</div>
 </div>
 
 <!-- 街画面 -->
@@ -219,7 +222,7 @@
     <button class="btn" id="btn-turn-right">右を向く ▶</button>
   </div>
   <div class="move-pad">
-    <div class="stick" id="stick"><span class="st-a up">▲</span><span class="st-a down">▼</span><span class="st-a left">◀</span><span class="st-a right">▶</span><div class="stick-knob" id="stick-knob"></div></div>
+    <div class="stick" id="stick"><div class="st-rail st-rail-v"></div><div class="st-rail st-rail-h"></div><span class="st-a up">▲</span><span class="st-a down">▼</span><span class="st-a left">◀</span><span class="st-a right">▶</span><div class="stick-knob" id="stick-knob"></div></div>
     <div class="move-btns">
       <button class="btn" id="btn-forward">▲ 前進</button>
       <button class="btn" id="btn-back">▼ 後退</button>
@@ -2297,6 +2300,11 @@ function stickApply() {
   else if (stickDir === "L") stepStrafe(1);
   else if (stickDir === "R") stepStrafe(-1);
 }
+/* 十字レール（v1.28）： ノブの位置を十字の腕の上だけに制限する（斜め位置には行かない） */
+function stickProject(dx, dy, lim) {
+  const c = v => Math.max(-lim, Math.min(lim, v));
+  return Math.abs(dx) > Math.abs(dy) ? [c(dx), 0] : [0, c(dy)];
+}
 function setupStick() {
   const el = $("stick"), knob = $("stick-knob");
   if (!el || !knob || !el.addEventListener || el._wired) return;
@@ -2307,7 +2315,8 @@ function setupStick() {
     const r = el.getBoundingClientRect();
     const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
     const lim = Math.max(18, r.width / 2 - 40);
-    setKnob(Math.max(-lim, Math.min(lim, dx)), Math.max(-lim, Math.min(lim, dy)));
+    const p = stickProject(dx, dy, lim);
+    setKnob(p[0], p[1]);
     const ax = Math.abs(dx), ay = Math.abs(dy);
     stickDir = Math.max(ax, ay) < 14 ? null : (ax > ay ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U"));
   };
