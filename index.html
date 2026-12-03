@@ -130,7 +130,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.15</div>
+  <div class="version-label">v1.16</div>
 </div>
 
 <!-- 街画面 -->
@@ -150,21 +150,24 @@
   <div class="menu-grid">
     <button class="btn" id="btn-scroll">道具屋<small>バックパック・毒消し草など</small></button>
     <button class="btn" id="btn-sell">素材を売る</button>
+  </div>
+  <div class="menu-grid cols3" style="margin-top:6px;">
     <button class="btn" id="btn-weapon">武器屋</button>
     <button class="btn" id="btn-armor">防具屋</button>
+    <button class="btn" id="btn-warehouse">素材倉庫</button>
   </div>
-  <div class="menu-cat">料理と素材</div>
-  <div class="menu-grid">
+  <div class="menu-grid cols3" style="margin-top:6px;">
     <button class="btn" id="btn-base-cook">拠点調理</button>
     <button class="btn" id="btn-preserve">保存加工<small>塩漬け・燻製</small></button>
     <button class="btn" id="btn-cookbook-base">レシピ図鑑</button>
-    <button class="btn" id="btn-warehouse">素材倉庫</button>
   </div>
-  <div class="menu-cat">その他</div>
-  <div class="menu-grid">
+  <div class="menu-grid cols3" style="margin-top:6px;">
+    <button class="btn" id="btn-equip-base">装備</button>
+    <button class="btn" id="btn-eat-base">食べる</button>
+    <button class="btn" id="btn-drop-base">捨てる</button>
+  </div>
+  <div class="menu-grid" style="margin-top:6px;">
     <button class="btn" id="btn-swords-base">聖剣</button>
-    <button class="btn" id="btn-status-base">ステータス<small>所持素材</small></button>
-    <button class="btn" id="btn-items-base">持ち物<small>食べる・捨てる</small></button>
     <button class="btn" id="btn-bgm-base">BGM：オン</button>
     <button class="btn wide" id="btn-to-title">タイトルへ戻る</button>
   </div>
@@ -3106,7 +3109,9 @@ function init() {
   $("btn-weapon").onclick = () => openGearShop("w");
   $("btn-armor").onclick = () => openGearShop("a");
   $("btn-title-change").onclick = openTitle;
-  $("btn-status-base").onclick = () => openStatus("screen-base");
+  $("btn-equip-base").onclick = () => openStatus("screen-base", true);
+  $("btn-eat-base").onclick = () => openItems("screen-base", "eat");
+  $("btn-drop-base").onclick = () => openItems("screen-base", "drop");
   $("btn-swords-base").onclick = () => openSwordList("screen-base");
   $("btn-to-title").onclick = () => { bgmSet("title"); showScreen("screen-title"); };
   if (document.addEventListener) document.addEventListener("pointerdown", () => bgmInit());
@@ -3127,7 +3132,7 @@ function init() {
   $("btn-equip-dungeon").onclick = () => openStatus("screen-dungeon", true);
   $("btn-eat-dungeon").onclick = () => openItems("screen-dungeon", "eat");
   $("btn-drop-dungeon").onclick = () => openItems("screen-dungeon", "drop");
-  $("btn-items-base").onclick = () => openItems("screen-base");
+
   document.addEventListener("keydown", e => {
     if (!DUN || !$("screen-dungeon").classList.contains("active") || $("modal-bg").classList.contains("active")) return;
     if (e.key === "ArrowUp" || e.key === "w") stepForward(1);
