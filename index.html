@@ -24,7 +24,9 @@
   #screen-title { position: relative; min-height: calc(100dvh - 16px); }
   #screen-base { position: relative; }
   .town-banner { width: 100%; display: block; border-radius: 6px; margin: 0 0 6px; }
-  .bgm-corner { position: absolute; top: 8px; right: 8px; width: auto; margin: 0; padding: 6px 10px; font-size: 13px; text-align: center; z-index: 5; }
+  .base-head { display: flex; justify-content: space-between; align-items: center; }
+  .base-head h2 { margin: 4px 0; }
+  .base-head .btn { width: auto; margin: 0; padding: 6px 10px; font-size: 13px; text-align: center; }
   .version-label { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 12px; color: #777; }
   .btn { display: block; width: 100%; padding: 12px 14px; margin: 6px 0; background: #111; color: #eee;
          border: 1px solid #888; border-radius: 6px; font-size: 16px; text-align: left; white-space: nowrap;
@@ -133,14 +135,16 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.20</div>
+  <div class="version-label">v1.21</div>
 </div>
 
 <!-- 街画面 -->
 <div id="screen-base" class="screen">
+  <div class="base-head">
+    <h2>街</h2>
+    <button class="btn" id="btn-bgm-base">BGM：オン</button>
+  </div>
   <img class="town-banner" src="assets/scenes/town-banner.jpg" alt="街の風景">
-  <button class="btn bgm-corner" id="btn-bgm-base">BGM：オン</button>
-  <h2>街</h2>
   <div class="status-line" id="base-status"></div>
   <div id="base-members"></div>
   <button class="btn primary" id="btn-depart">出発（ダンジョンへ）</button>
@@ -1257,7 +1261,7 @@ function renderBase() {
   bgmSet("town");
   showScreen("screen-base");
   const starN = rs => G.cookedRecipes.filter(id => rs.find(r => r.id === id && r.star)).length;
-  $("base-status").textContent = G.day + "日目　所持金 " + G.gold + "G　所持素材 " + G.inv.length + "個（" + invWeight().toFixed(1) + "kg / " + carryCap() + "kg）　到達：第" + G.deepest + "層" + (G.deepest2 ? "・大樹 第" + G.deepest2 + "層" : "") + (G.deepest3 ? "・天空 第" + G.deepest3 + "層" : "") + (G.deepest4 ? "・深海 第" + G.deepest4 + "層" : "") + (G.deepest5 ? "・砂海 第" + G.deepest5 + "層" : "") + (G.deepest6 ? "・氷結 第" + G.deepest6 + "層" : "") + (G.deepest7 ? "・月夜 第" + G.deepest7 + "層" : "") + "　フルコース " + starN(RECIPES) + "/5" + (part2Unlocked() ? "・大樹 " + starN(RECIPES2) + "/5" : "") + (part3Unlocked() ? "・天空 " + starN(RECIPES3) + "/5" : "") + (part4Unlocked() ? "・深海 " + starN(RECIPES4) + "/5" : "") + (part5Unlocked() ? "・砂海 " + starN(RECIPES5) + "/5" : "") + (part6Unlocked() ? "・氷結 " + starN(RECIPES6) + "/5" : "") + (part7Unlocked() ? "・月夜 " + starN(RECIPES7) + "/5" : "");
+  $("base-status").innerHTML = G.day + "日目<br>所持金 " + G.gold + "G　所持素材 " + G.inv.length + "個（" + invWeight().toFixed(1) + "kg / " + carryCap() + "kg）<br>到達：第" + G.deepest + "層" + (G.deepest2 ? "・大樹 第" + G.deepest2 + "層" : "") + (G.deepest3 ? "・天空 第" + G.deepest3 + "層" : "") + (G.deepest4 ? "・深海 第" + G.deepest4 + "層" : "") + (G.deepest5 ? "・砂海 第" + G.deepest5 + "層" : "") + (G.deepest6 ? "・氷結 第" + G.deepest6 + "層" : "") + (G.deepest7 ? "・月夜 第" + G.deepest7 + "層" : "") + "　フルコース " + starN(RECIPES) + "/5" + (part2Unlocked() ? "・大樹 " + starN(RECIPES2) + "/5" : "") + (part3Unlocked() ? "・天空 " + starN(RECIPES3) + "/5" : "") + (part4Unlocked() ? "・深海 " + starN(RECIPES4) + "/5" : "") + (part5Unlocked() ? "・砂海 " + starN(RECIPES5) + "/5" : "") + (part6Unlocked() ? "・氷結 " + starN(RECIPES6) + "/5" : "") + (part7Unlocked() ? "・月夜 " + starN(RECIPES7) + "/5" : "");
   memberStrip("base-members", "base");
 }
 /* 汎用リスト画面 */
