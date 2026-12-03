@@ -135,7 +135,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.22</div>
+  <div class="version-label">v1.23</div>
 </div>
 
 <!-- 街画面 -->
@@ -145,8 +145,8 @@
     <button class="btn" id="btn-bgm-base">BGM：オン</button>
   </div>
   <img class="town-banner" src="assets/scenes/town-banner.jpg" alt="街の風景">
-  <div class="status-line" id="base-status"></div>
   <div id="base-members"></div>
+  <div class="status-line" id="base-status"></div>
   <button class="btn primary" id="btn-depart">出発（ダンジョンへ）</button>
   <div class="menu-cat">施設</div>
   <div class="menu-grid cols3">
@@ -1260,7 +1260,7 @@ window.addEventListener("resize", () => { for (const id of ["base-members","dung
 function renderBase() {
   bgmSet("town");
   showScreen("screen-base");
-  $("base-status").innerHTML = G.day + "日目<br>所持金 " + G.gold + "G　所持素材 " + G.inv.length + "個（" + invWeight().toFixed(1) + "kg / " + carryCap() + "kg）";
+  $("base-status").textContent = "所持金 " + G.gold + "G　所持素材 " + G.inv.length + "個（" + invWeight().toFixed(1) + "kg / " + carryCap() + "kg）";
   memberStrip("base-members", "base");
 }
 /* 汎用リスト画面 */
