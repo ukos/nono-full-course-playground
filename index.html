@@ -141,7 +141,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.24</div>
+  <div class="version-label">v1.25</div>
 </div>
 
 <!-- 街画面 -->
@@ -225,6 +225,7 @@
     </div>
   </div>
   <button class="btn" id="btn-camp-cook" style="display:none;">キャンプ調理</button>
+  <button class="btn" id="btn-kit-cook" style="display:none;">簡易調理</button>
   <button class="btn" id="btn-get-water" style="display:none;">水を採取する</button>
   <div class="menu-grid cols3" style="margin:6px 0;">
     <button class="btn" id="btn-equip-dungeon">装備</button>
@@ -979,7 +980,7 @@ function newGame() {
   G = { day:1, gold:0, party:[],
     inv:[], warehouse:[], knownRecipes:[], cookedRecipes:[], hints:{}, deepest:1,
     kills:{}, steps:0, crystalDay:0, fullCourseDone:false, fullCourse2Done:false, fullCourse3Done:false, fullCourse4Done:false, fullCourse5Done:false, fullCourse6Done:false, fullCourse7Done:false, over:false, visited:{}, mapsFound:{},
-    dungeon:1, deepest2:0, deepest3:0, deepest4:0, deepest5:0, deepest6:0, deepest7:0, swords:[], secretScrolls:0, bossDown:{}, gear:[] };
+    dungeon:1, deepest2:0, deepest3:0, deepest4:0, deepest5:0, deepest6:0, deepest7:0, swords:[], secretScrolls:0, bossDown:{}, gear:[], cookKit:false };
   saveGame();
 }
 /* キャラエディット: 保有パラメータは基準20、ガチャで ±20%（16〜24） */
@@ -1082,6 +1083,8 @@ const BACKPACKS = [
   { name:"バックパック（特大）", kg:200, price:20000 }
 ];
 function backpackBonus() { const n = G.backpack || 0; return n > 0 ? BACKPACKS[n - 1].kg : 0; }
+/* 簡易調理キット（v1.25）： 道具屋で買う大事な物。ダンジョンのどこでも調理できる（成功率はキャンプ調理と同じ、★は拠点のみ。売れず捨てられない） */
+const COOK_KIT_PRICE = 3000;
 function carryCap() { return (30 * G.party.filter(m => m.hp > 0).length || 30) + backpackBonus(); }
 function aliveMembers() { return G.party.filter(m => m.hp > 0); }
 function bestSkill(name) { return Math.max(...G.party.map(m => m.skills[name] ? m.skills[name].lv : (m.magic[name] ? m.magic[name].lv : 1))); }
@@ -1293,7 +1296,7 @@ function cookNeedsText(r, place) {
 function openCook(place) {
   const atBase = place === "base";
   const newly = recheckSparks();
-  openList(atBase ? "拠点調理" : "キャンプ調理", "作る料理を選んでください" + (atBase ? "（拠点：水は自由に使える／成功率+20%）" : ""), body => {
+  openList(atBase ? "拠点調理" : place === "kit" ? "簡易調理" : "キャンプ調理", "作る料理を選んでください" + (atBase ? "（拠点：水は自由に使える／成功率+20%）" : place === "kit" ? "（簡易キット：拠点ボーナスなし）" : ""), body => {
     let any = false;
     if (newly.length) { const p = document.createElement("p"); p.className = "status-line"; p.style.color = "#ffd968"; p.textContent = "💡 レシピを思いついた！" + newly.map(n => "「" + n + "」").join(""); body.appendChild(p); }
     const blocked = sparkBlockedByLv();
@@ -1659,6 +1662,17 @@ function openScroll() {
       });
       if (owned) b.disabled = true;
     });
+    const hk = document.createElement("h3"); hk.textContent = "簡易調理キット"; body.appendChild(hk);
+    const pk = document.createElement("p"); pk.className = "status-line";
+    pk.textContent = "ダンジョンのどこでも調理できる携帯キット。成功率はキャンプ調理と同じで、拠点の+20%はありません。伝説のフルコース（★）は拠点でしか作れません。売ったり捨てたりはできません。";
+    body.appendChild(pk);
+    const bk = listBtn2(body, "簡易調理キット" + (G.cookKit ? "（所持中）" : ""), COOK_KIT_PRICE.toLocaleString() + "G・ダンジョン内でいつでも調理できる", () => {
+      if (G.cookKit) return;
+      if (G.gold < COOK_KIT_PRICE) { modal("お金が足りない", "簡易調理キットは " + COOK_KIT_PRICE.toLocaleString() + "G です。素材を売って稼ぎましょう。", null, [{ label:"戻る", fn:openScroll }]); return; }
+      G.gold -= COOK_KIT_PRICE; G.cookKit = true; saveGame();
+      modal("簡易調理キットを買った", "簡易調理キットを手に入れた！\nダンジョンの中でいつでも調理できるようになった。", null, [{ label:"戻る", primary:true, fn:openScroll }]);
+    });
+    if (G.cookKit) bk.disabled = true;
     const ha = document.createElement("h3"); ha.textContent = "毒消し草"; body.appendChild(ha);
     listBtn2(body, "毒消し草を買う（所持 " + countItem(ANTIDOTE) + "）", ANTIDOTE_PRICE + "G・食べると毒が治る・傷まない・" + MAT_DEF[ANTIDOTE].kg + "kg", () => {
       if (G.gold < ANTIDOTE_PRICE) { modal("お金が足りない", "毒消し草は " + ANTIDOTE_PRICE + "G です。", null, [{ label:"戻る", fn:openScroll }]); return; }
@@ -1875,7 +1889,7 @@ function openStatus(ret, equipOnly) {
     }
     const hS = document.createElement("h3"); hS.textContent = "聖剣・秘伝のスクロール"; body.appendChild(hS);
     const ps = document.createElement("p"); ps.className = "status-line";
-    ps.textContent = "聖剣：" + (G.swords && G.swords.length ? G.swords.map(n => { const o = G.party.find(p => p.equip && p.equip.w === n); return n + (o ? "［" + o.name + "が装備］" : ""); }).join("／") + "（全員の基礎攻撃 +" + (G.swords.length * 5) + "、装備した人はさらに攻撃 +" + SWORD_EQUIP_ATK + "）" : "未所持（各ダンジョン最奥の祭壇）") + "　秘伝のスクロール：" + (G.secretScrolls || 0) + "枚" + "　バックパック：" + (G.backpack ? BACKPACKS[G.backpack - 1].name + "（+" + backpackBonus() + "kg）" : "なし") + "　所持上限 " + carryCap() + "kg";
+    ps.textContent = "聖剣：" + (G.swords && G.swords.length ? G.swords.map(n => { const o = G.party.find(p => p.equip && p.equip.w === n); return n + (o ? "［" + o.name + "が装備］" : ""); }).join("／") + "（全員の基礎攻撃 +" + (G.swords.length * 5) + "、装備した人はさらに攻撃 +" + SWORD_EQUIP_ATK + "）" : "未所持（各ダンジョン最奥の祭壇）") + "　秘伝のスクロール：" + (G.secretScrolls || 0) + "枚" + "　バックパック：" + (G.backpack ? BACKPACKS[G.backpack - 1].name + "（+" + backpackBonus() + "kg）" : "なし") + "　簡易調理キット：" + (G.cookKit ? "あり" : "なし") + "　所持上限 " + carryCap() + "kg";
     body.appendChild(ps);
     if (G.secretScrolls > 0) {
       listBtn(body, "秘伝のスクロールを使う（Lv4/5の呪文を1つ習得）", () => {
@@ -2040,6 +2054,7 @@ function renderDungeon() {
   memberStrip("dungeon-members", "dungeon");
   const key = DUN.x + "," + DUN.y;
   $("btn-camp-cook").style.display = DUN.camps.has(key) || (DUN.events[key] && DUN.events[key].key === "camp") ? "block" : "none";
+  $("btn-kit-cook").style.display = (G.cookKit && $("btn-camp-cook").style.display === "none") ? "block" : "none";
   $("btn-get-water").style.display = (DUN.events[key] && DUN.events[key].water) ? "block" : "none";
   const onStairs = (DUN.x === DUN.start[0] && DUN.y === DUN.start[1]) || ((DUN.x === DUN.goal[0] && DUN.y === DUN.goal[1]) && DUN.layer < 5);
   $("btn-use-stairs").disabled = !onStairs;
@@ -3162,6 +3177,7 @@ function init() {
   $("btn-forward").onclick = () => stepForward(1);
   $("btn-back").onclick = () => stepForward(-1);
   $("btn-camp-cook").onclick = () => openCook("camp");
+  $("btn-kit-cook").onclick = () => openCook("kit");
   $("btn-get-water").onclick = () => { if (addItem("水", DUN.layer)) logLine("dungeon-log", "水を採取した。", "good"); else logLine("dungeon-log", "水を持てない（所持上限）。", "bad"); renderDungeon(); saveGame(); };
   $("btn-use-stairs").onclick = useStairs;
   $("btn-dissect-back").onclick = () => { showScreen("screen-dungeon"); renderDungeon(); };
