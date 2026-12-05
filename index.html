@@ -146,7 +146,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.28</div>
+  <div class="version-label">v1.29</div>
 </div>
 
 <!-- 街画面 -->
@@ -1397,6 +1397,7 @@ function doCook(cook, r, place) {
     6: "凍てつく参道から白夜の宴まで——氷結の5品が揃い、第六部のフルコースが完成した！\n\n冒険者ギルドに新しい依頼が貼られたようだ。「月夜の古城」の調査依頼——第七部の始まりだ。",
     7: "月光の参道から月夜の宴まで——月夜の5品が揃い、第七部のフルコースが完成した！\n\n七つのダンジョン、七つのフルコース——すべてを制覇した。これ以上の依頼はギルドにもない。\nあとは自由に、狩と調理の日々を楽しもう。"
   }[part];
+  if (success) playFanfare(r.star ? 8 : 2);   // v1.29： 料理完成の瞬間に木星のファンファーレ（★は通しで）
   modal("🍽 " + r.name, text, "assets/dishes/" + r.img + ".jpg", [{ label: "食べる", primary:true, fn: () => {
     if (r.star && stars >= 5 && !G[DONE_KEY]) { G[DONE_KEY] = true; saveGame();
       modal("🎉 " + COURSE_LABEL[part] + "完成！", DONE_TEXT, "assets/dishes/" + DONE_IMG + ".jpg", [{ label:"冒険を続ける", primary:true, fn:() => afterCook(place) }]);
@@ -2946,12 +2947,9 @@ let bgmOn = true;
 try { bgmOn = localStorage.getItem("full-course-bgm") !== "off"; } catch (e) {}
 let curTheme = "title", pendingTheme = null, seqStep = 0, seqNext = 0;
 const THEMES = {
-  title:   { bpm: 92,  root: 110.00, pad: 0.034, sub: 0.055, bass: 0.15, lead: 0.105, arp: 0.045, bassMode: "calm",  kick: [0, 8], snare: false, hat: 1,
-             chords: [[0,3,7,14],[-4,0,3,7],[3,7,10,14],[-2,2,5,9]],
-             mel: [19,null,null,null,17,null,19,null,22,null,null,null,19,null,null,null, 20,null,null,null,19,null,17,null,15,null,null,null,null,null,null,null, 19,null,null,null,22,null,19,null,17,null,null,null,15,null,null,null, 14,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null] },
-  town:    { bpm: 84,  root: 110.00, pad: 0.032, sub: 0.05, bass: 0.13, lead: 0.08, arp: 0.05, bassMode: "calm",  kick: [0], snare: false, hat: 0,
-             chords: [[0,3,7,14],[-4,0,3,7],[3,7,10,14],[-2,2,5,9]],
-             mel: [19,null,null,null,null,null,17,null,null,null,15,null,null,null,null,null, 17,null,null,null,null,null,19,null,null,null,null,null,null,null,null,null, 15,null,null,null,null,null,17,null,null,null,19,null,null,null,null,null, 14,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null] },
+  /* タイトルと街は v1.29 でクラシック採用曲（ハンガリー舞曲第5番）に差し替え。song: true のテーマは bgmSongStep が演奏する */
+  title:   { song: true, bpm: 132, steps: 128, pad: 0.030, sub: 0.05, bass: 0.15, lead: 0.105, har: 0.068 },
+  town:    { song: true, bpm: 104, steps: 128, pad: 0.027, sub: 0.045, bass: 0.125, lead: 0.085, har: 0.055 },
   dungeon: { bpm: 76,  root: 110.00, pad: 0.038, sub: 0.07, bass: 0.16, lead: 0.09, arp: 0.028, bassMode: "long", kick: [], snare: false, hat: 0,
              chords: [[0,3,7,10],[0,3,7,10],[-4,0,3,7],[-5,-1,2,7]],
              mel: [12,null,null,null,null,null,null,null,null,null,15,null,null,null,null,null, 19,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null, 17,null,null,null,null,null,null,null,15,null,null,null,null,null,null,null, 14,null,null,null,null,null,null,null,null,null,null,null,null,null,null,10] },
@@ -2964,6 +2962,52 @@ const THEMES = {
 };
 const DUNGEON_ROOTS = { 1: 110.00, 2: 98.00, 3: 87.31, 4: 82.41, 5: 73.42, 6: 65.41, 7: 61.74 };
 function themeRoot(th) { return curTheme === "dungeon" ? (DUNGEON_ROOTS[(typeof G !== "undefined" && G && G.dungeon) || 1] || th.root) : th.root; }
+/* ===== クラシック採用曲の音符データ（v1.29） =====
+   ハンガリー舞曲第5番（ブラームス、G minor、2/4・16小節）： 公開MusicXMLの旋律を移調して起こした。
+   木星の賛歌 Thaxted（ホルスト、Eb major、3/4・8小節）： 公開MIDIの最上声部と和声から起こした。
+   編曲ルール（2026-12-05 ユーザー指示）： 単音は禁止。旋律には和音の三度系の和声を付け、パッド＋低音と合わせて常時4〜5声以上が鳴る。 */
+const HD_CHORDS = [[50,55,58],[50,55,58],[50,54,57],[50,55,58],[51,55,58],[50,55,58],[50,55,58],[50,55,58],[50,55,58],[50,55,58],[50,54,57],[50,55,58],[51,55,58],[50,55,58],[50,55,58],[50,55,58]];
+const HD_BASS = [[43,50],[43,50],[38,45],[43,50],[39,46],[43,50],[43,50],[43,50],[43,50],[43,50],[38,45],[43,50],[39,46],[43,50],[43,50],[43,50]];
+const HD_MEL = [74,null,null,null,null,null,79,null,82,null,null,null,null,null,79,null,78,null,null,null,null,null,79,81,79,null,null,null,null,null,null,null,75,null,null,null,null,null,77,79,74,null,null,null,null,null,null,null,72,70,70,69,69,null,null,74,67,null,null,null,null,null,null,null,62,null,null,67,70,74,79,82,86,null,null,null,null,null,82,null,81,null,null,null,null,null,82,84,82,null,null,null,null,null,null,null,75,77,79,75,74,75,77,74,72,74,75,72,70,72,74,70,72,70,70,69,69,null,null,74,67,null,null,null,79,null,null,null];
+const HD_LEN = [6,0,0,0,0,0,2,0,6,0,0,0,0,0,2,0,6,0,0,0,0,0,1,1,8,0,0,0,0,0,0,0,6,0,0,0,0,0,1,1,8,0,0,0,0,0,0,0,1,1,1,1,3,0,0,1,8,0,0,0,0,0,0,0,3,0,0,1,1,1,1,1,6,0,0,0,0,0,2,0,6,0,0,0,0,0,1,1,8,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,3,0,0,1,4,0,0,0,2,0,0,0];
+const JUP_MEL = [[0,67,0.5],[0.5,70,0.5],[1,72,1.5],[2.5,75,0.5],[3,74,1],[4,75,0.5],[4.5,77,0.5],[5,75,1],[6,74,1],[7,72,0.5],[7.5,74,0.5],[8,72,1],[9,70,1],[10,67,2],[12,67,0.5],[12.5,70,0.5],[13,72,1.5],[14.5,75,0.5],[15,74,1],[16,75,0.5],[16.5,77,0.5],[17,79,1],[18,79,1],[19,79,0.5],[19.5,77,0.5],[20,75,1],[21,77,1],[22,75,2]];
+const JUP_CH = ["Eb","Eb","Eb","Eb","Eb","Eb","Bb","Bb","Bb","Eb","Eb","Eb","Eb","Eb","Eb","Eb","Eb","Eb","Eb","Ab","Ab","Ab","Eb","Eb"];
+const JUP_TONES = { Eb: [63,67,70,75], Bb: [58,62,65,70], Ab: [56,60,63,68] };
+const JUP_ROOTS = { Eb: 39, Bb: 34, Ab: 32 };
+function midiF(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+/* 旋律の下に付ける和声： その拍・小節の和音の構成音から、三度（三度・六度）を優先して選ぶ */
+function songHarmony(mel, tones) {
+  const cand = [];
+  for (const t of tones) for (const o of [-12, 0, 12, 24]) {
+    const c = t + o;
+    if (c >= mel - 11 && c <= mel - 2) cand.push(c);
+  }
+  if (!cand.length) return null;
+  const pref = [3, 4, 8, 9, 5, 7, 10, 2, 11, 6];
+  cand.sort((a, b) => pref.indexOf(mel - a) - pref.indexOf(mel - b));
+  return cand[0];
+}
+let fanfareEnd = 0;
+/* 料理完成のファンファーレ（木星）： bars は小節数（通常料理=2、★=8）。鳴っている間は通常BGMを止める */
+function playFanfare(bars) {
+  if (!bgmOn) return;
+  bgmInit();
+  if (!AC || !masterGain) return;
+  const t0 = AC.currentTime + 0.06, qb = 60 / 104;
+  fanfareEnd = t0 + bars * 3 * qb + 0.1;
+  for (let b = 0; b < bars * 3; b++) {
+    const ch = JUP_CH[b], tt = t0 + b * qb;
+    if (b % 3 === 0) for (const m of JUP_TONES[ch]) fmNote(tt, midiF(m), qb * 3 * 1.05, { ratio: 2.0, index: 1.0, indexEnd: 0.3, attack: 0.25, gain: 0.030 });
+    fmNote(tt, midiF(JUP_ROOTS[ch]), qb * 0.95, { ratio: 1.0, index: 6, indexEnd: 0.7, gain: 0.11 });
+  }
+  for (const ev of JUP_MEL) {
+    if (ev[0] >= bars * 3) break;
+    const tt = t0 + ev[0] * qb;
+    fmNote(tt, midiF(ev[1]), qb * ev[2] * 0.96, { ratio: 3.01, index: 5, indexEnd: 0.6, gain: 0.105 });
+    const har = songHarmony(ev[1], JUP_TONES[JUP_CH[Math.floor(ev[0])]]);
+    if (har) fmNote(tt, midiF(har), qb * ev[2] * 0.96, { ratio: 2.0, index: 4, indexEnd: 0.5, gain: 0.068 });
+  }
+}
 /* ===== 効果音（Web Audio合成。BGMと音声基盤を共有し、オン/オフはBGMとは独立） ===== */
 let sfxGain = null;
 function sfxReady() {
@@ -3059,15 +3103,16 @@ function bgmScheduler() {
   if (!AC || AC.state !== "running") return;
   if (seqNext < AC.currentTime - 0.25) { seqNext = AC.currentTime + 0.05; seqStep = 0; }
   while (seqNext < AC.currentTime + 0.12) {
-    if (bgmOn) bgmStep(seqStep, seqNext);   // オフの間は音符を作らない（曲の進行だけ進める）
+    if (bgmOn && AC.currentTime >= fanfareEnd) bgmStep(seqStep, seqNext);   // オフの間とファンファーレ中は音符を作らない（曲の進行だけ進める）
     const th = THEMES[curTheme];
     seqNext += 60 / th.bpm / 4; seqStep++;
     if (seqStep % 16 === 0 && pendingTheme) { curTheme = pendingTheme; pendingTheme = null; seqStep = 0; }
-    else if (seqStep >= 64) seqStep = 0;
+    else if (seqStep >= (th.steps || 64)) seqStep = 0;
   }
 }
 function bgmStep(s, t) {
   const th = THEMES[curTheme];
+  if (th.song) { bgmSongStep(th, s, t); return; }
   const root = themeRoot(th);
   const f = off => root * Math.pow(2, off / 12);
   const spb = 60 / th.bpm / 4, barDur = spb * 16;
@@ -3105,6 +3150,28 @@ function bgmStep(s, t) {
   if (th.hat === 1 && st % 4 === 2) noiseHit(t, 0.04, 8000, 0.045);
   if (th.hat === 2 && st % 2 === 0) noiseHit(t, 0.035, 8000, st % 4 === 2 ? 0.06 : 0.035);
   if (th.hat === 3) noiseHit(t, 0.03, 8500, st % 2 === 0 ? 0.055 : 0.03);
+}
+/* 採用曲テーマ（ハンガリー舞曲第5番）の演奏： 1小節=8ステップ（2/4）。パッド＋サブ／低音（ルート→5度）／旋律＋和声で常時4〜5声以上 */
+function bgmSongStep(th, s, t) {
+  const bar = Math.floor(s / 8) % 16, st = s % 8;
+  const chord = HD_CHORDS[bar];
+  const spb = 60 / th.bpm / 4, barDur = spb * 8;
+  if (st === 0) {
+    for (const m of chord) {
+      fmNote(t, midiF(m), barDur * 1.05, { ratio: 2.0, index: 1.1, indexEnd: 0.35, attack: 0.3, gain: th.pad });
+      fmNote(t, midiF(m) * 1.004, barDur * 1.05, { ratio: 3.01, index: 0.7, indexEnd: 0.25, attack: 0.4, gain: th.pad * 0.7 });
+    }
+    fmNote(t, midiF(HD_BASS[bar][0] - 12), barDur * 1.02, { ratio: 1.0, index: 0.6, indexEnd: 0.3, attack: 0.08, gain: th.sub });
+  }
+  if (st === 0) fmNote(t, midiF(HD_BASS[bar][0]), spb * 3.6, { ratio: 1.0, index: 7, indexEnd: 0.8, gain: th.bass });
+  if (st === 4) fmNote(t, midiF(HD_BASS[bar][1]), spb * 3.6, { ratio: 1.0, index: 7, indexEnd: 0.8, gain: th.bass * 0.9 });
+  const mel = HD_MEL[s];
+  if (mel !== null && mel !== undefined) {
+    const len = HD_LEN[s] || 1;
+    fmNote(t, midiF(mel), spb * len * 0.94, { ratio: 3.01, index: 5, indexEnd: 0.6, gain: th.lead });
+    const har = songHarmony(mel, chord);
+    if (har) fmNote(t, midiF(har), spb * len * 0.94, { ratio: 2.0, index: 4, indexEnd: 0.5, gain: th.har });
+  }
 }
 
 /* ================= 画面遷移・入力 ================= */
