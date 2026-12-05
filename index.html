@@ -146,7 +146,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.30</div>
+  <div class="version-label">v1.31</div>
 </div>
 
 <!-- 街画面 -->
@@ -3014,7 +3014,7 @@ function sfxReady() {
   bgmInit();
   if (!AC) return false;
   if (!sfxGain) { try { sfxGain = AC.createGain(); sfxGain.gain.value = 0.55; sfxGain.connect(AC.destination); } catch (e) { return false; } }
-  if (AC.state === "suspended") AC.resume();
+  if (AC.state !== "running") AC.resume();
   return true;
 }
 function sfxNoise(t0, dur, f0, f1, vol, type, q) {
@@ -3036,8 +3036,10 @@ function sfxMagic(attr) { if (!sfxReady()) return; const t = AC.currentTime; con
 function sfxHeal() { if (!sfxReady()) return; const t = AC.currentTime; sfxTone(t, 0.18, 660, 660, 0.22); sfxTone(t + 0.09, 0.26, 880, 880, 0.22); }
 function sfxThud() { if (!sfxReady()) return; const t = AC.currentTime; sfxTone(t, 0.14, 130, 45, 0.6); sfxNoise(t, 0.08, 400, 120, 0.35, "lowpass", 0.7); }
 function sfxMiss() { if (!sfxReady()) return; const t = AC.currentTime; sfxNoise(t, 0.08, 1000, 2400, 0.2, "bandpass", 1.4); }
+let inGesture = false;   // v1.31： click／touchend の呼び出し中だけ true。音声の生成はこの中でのみ行う
 function bgmInit() {
-  if (AC) { if (AC.state === "suspended") AC.resume(); return; }
+  if (AC) { if (AC.state !== "running" && AC.resume) AC.resume(); return; }
+  if (!inGesture) return;   // v1.31： 生成は click／touchend ハンドラ内のみ（読み込み時点では作らない）
   const Ctx = (typeof window !== "undefined") && (window.AudioContext || window.webkitAudioContext);
   if (!Ctx) return;
   try {
@@ -3244,8 +3246,31 @@ function init() {
   $("btn-drop-base").onclick = () => openItems("screen-base", "drop");
   $("btn-swords-base").onclick = () => openSwordList("screen-base");
   $("btn-to-title").onclick = () => { bgmSet("title"); showScreen("screen-title"); };
-  /* v1.30： 音声解錠の起点を4種に広げ、開始後もジェスチャのたびに resume を再試行する（iOS Safari 対策。MESH v5.59／BotD本編で実証済みの型） */
-  if (document.addEventListener) for (const ev of ["pointerdown", "touchend", "click", "keydown"]) document.addEventListener(ev, () => bgmInit());
+  /* v1.31： タイトルBGM開始仕様の統一（ユーザー決定 2026-12-05）。
+     ・音声の生成は click／touchend ハンドラ内でのみ行い、同じ呼び出しで resume する（resume 条件は state!=="running"）。pointerdown／keydown は resume の再試行のみ。
+     ・タイトル画面では、BGMオンのとき最初のタップは場所を問わず音楽を鳴らすだけで開始しない。2回目のタップから通常動作。BGMオフのときは1回目から通常動作。 */
+  let titleTapDone = false, swallowClick = false;
+  const titleGate = (e) => {
+    if (e.type === "click" && swallowClick) { swallowClick = false; if (e.stopPropagation) e.stopPropagation(); if (e.preventDefault) e.preventDefault(); return; }
+    const t = $("screen-title");
+    if (!t || !t.classList || !t.classList.contains("active")) return;
+    if (!bgmOn || titleTapDone) return;
+    if (AC) { titleTapDone = true; return; }   // 音楽は既に始まっている（タイトルへ戻った場合など）
+    titleTapDone = true;
+    if (e.type === "touchend") { swallowClick = true; return; }   // このタップに続く click を止める
+    if (e.stopPropagation) e.stopPropagation();
+    if (e.preventDefault) e.preventDefault();
+  };
+  if (document.addEventListener) {
+    document.addEventListener("touchend", titleGate, true);
+    document.addEventListener("click", titleGate, true);
+    const unlockCreate = () => { inGesture = true; bgmInit(); setTimeout(() => { inGesture = false; }, 0); };
+    document.addEventListener("touchend", unlockCreate, true);
+    document.addEventListener("click", unlockCreate, true);
+    const unlockResume = () => { if (AC && AC.state !== "running" && AC.resume) AC.resume(); };
+    document.addEventListener("pointerdown", unlockResume);
+    document.addEventListener("keydown", unlockResume);
+  }
   setupStick();
   const syncBgmLabels = () => { const t = "BGM：" + (bgmOn ? "オン" : "オフ"); if ($("btn-bgm")) $("btn-bgm").textContent = t; if ($("btn-bgm-base")) $("btn-bgm-base").textContent = t; };
   if ($("btn-bgm")) $("btn-bgm").onclick = () => { bgmToggle(); syncBgmLabels(); };
