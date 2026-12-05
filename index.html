@@ -146,7 +146,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.29</div>
+  <div class="version-label">v1.30</div>
 </div>
 
 <!-- 街画面 -->
@@ -3042,6 +3042,7 @@ function bgmInit() {
   if (!Ctx) return;
   try {
     AC = new Ctx();
+    if (AC.resume) AC.resume();   // v1.30： 生成直後に resume（iOS Safari の音声解錠）
     masterGain = AC.createGain(); masterGain.gain.value = bgmOn ? 0.5 : 0;
     const comp = AC.createDynamicsCompressor();
     comp.threshold.value = -18; comp.ratio.value = 6;
@@ -3243,7 +3244,8 @@ function init() {
   $("btn-drop-base").onclick = () => openItems("screen-base", "drop");
   $("btn-swords-base").onclick = () => openSwordList("screen-base");
   $("btn-to-title").onclick = () => { bgmSet("title"); showScreen("screen-title"); };
-  if (document.addEventListener) document.addEventListener("pointerdown", () => bgmInit());
+  /* v1.30： 音声解錠の起点を4種に広げ、開始後もジェスチャのたびに resume を再試行する（iOS Safari 対策。MESH v5.59／BotD本編で実証済みの型） */
+  if (document.addEventListener) for (const ev of ["pointerdown", "touchend", "click", "keydown"]) document.addEventListener(ev, () => bgmInit());
   setupStick();
   const syncBgmLabels = () => { const t = "BGM：" + (bgmOn ? "オン" : "オフ"); if ($("btn-bgm")) $("btn-bgm").textContent = t; if ($("btn-bgm-base")) $("btn-bgm-base").textContent = t; };
   if ($("btn-bgm")) $("btn-bgm").onclick = () => { bgmToggle(); syncBgmLabels(); };
