@@ -146,7 +146,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.31</div>
+  <div class="version-label">v1.32</div>
 </div>
 
 <!-- 街画面 -->
@@ -1074,7 +1074,7 @@ function modal(title, text, img, buttons) {
   const bb = $("modal-buttons"); bb.innerHTML = "";
   for (const b of (buttons || [{ label:"閉じる" }])) {
     const btn = document.createElement("button"); btn.className = "btn" + (b.primary ? " primary" : ""); btn.textContent = b.label;
-    btn.onclick = () => { closeModal(); if (b.fn) b.fn(); }; bb.appendChild(btn);
+    btn.onclick = () => { sfx("click", { vol: 0.5 }); closeModal(); if (b.fn) b.fn(); }; bb.appendChild(btn);
   }
   $("modal-bg").classList.add("active");
 }
@@ -1116,6 +1116,7 @@ function checkSpark(matName) {
     if (!r.needs.includes(matName)) continue;
     if (cookLv >= recipeReqLv(r) && r.needs.every(n => n === "水" || countItem(n) > 0 || n === matName)) {
       G.knownRecipes.push(r.id); G.hints[r.id] = true;
+      sfx("confirm", { vol: 0.7 });
       logLine("dungeon-log", "💡 レシピを思いついた！「" + r.name + "」", "gold");
       logLine("battle-log", "💡 レシピを思いついた！「" + r.name + "」", "gold");
     } else if (!G.hints[r.id]) { G.hints[r.id] = true; }
@@ -1132,7 +1133,7 @@ function recheckSparks(logId) {
     G.knownRecipes.push(r.id); G.hints[r.id] = true; got.push(r.name);
     if (logId) logLine(logId, "💡 レシピを思いついた！「" + r.name + "」", "gold");
   }
-  if (got.length) saveGame();
+  if (got.length) { sfx("confirm", { vol: 0.7 }); saveGame(); }
   return got;
 }
 /* 材料はそろっているが調理Lvが足りないレシピ： [必要Lv, 品数] の一覧 */
@@ -1355,6 +1356,7 @@ function doCook(cook, r, place) {
     used.push(G.inv[i]);
   }
   for (const it of used) G.inv.splice(G.inv.indexOf(it), 1);
+  sfx("cook");
   const rate = cookRate(cook, r, place);
   const roll = rnd(100);
   const success = roll < rate;
@@ -1362,6 +1364,7 @@ function doCook(cook, r, place) {
   if (success) { resultText = "成功！"; }
   else if (rnd(2) === 0) { factor = 0.5; resultText = "失敗… 効果半分の出来になった。"; }
   else { factor = 0; resultText = "失敗… ゴミになってしまった（効果なし）。食材は失われた。"; }
+  if (!success) sfx("error", { vol: 0.6 });
   const mult = (1 + (cook.skills["調理"].lv - 1) * 0.1) * factor;
   const burnt = used.some(u => u.state === "焦げ");
   const effMult = mult * (burnt ? 0.7 : 1);
@@ -1536,6 +1539,7 @@ function cookbookStatus() {
   return unlockedPartList().map(d => (d === 1 ? "伝説のフルコース " : DUNGEON_SHORT[d]) + starsOf(d) + "/5").join("・") + "　思いついたレシピ " + G.knownRecipes.length + "/" + RECIPES_ALL.length + "　作った料理 " + G.cookedRecipes.length + "/" + RECIPES_ALL.length;
 }
 function openCookbook(ret) {
+  sfx("book", { vol: 0.8 });
   const back = ret || "screen-base";
   const SETS = COOK_SETS();
   openList("レシピ図鑑", cookbookStatus(), body => {
@@ -1623,7 +1627,7 @@ function openWarehouse() {
     if (!G.inv.length) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "所持素材がありません。"; body.appendChild(p); }
     sortMats(G.inv).forEach(it => whRow(body, it, [
       { label:"預ける", fn:() => { const i = G.inv.indexOf(it); if (i < 0) return; G.warehouse.push(G.inv.splice(i,1)[0]); saveGame(); openWarehouse(); } },
-      { label:"売る " + matSellPrice(it) + "G", fn:() => { const i = G.inv.indexOf(it); if (i < 0) return; G.gold += matSellPrice(it); G.inv.splice(i,1); saveGame(); openWarehouse(); } }
+      { label:"売る " + matSellPrice(it) + "G", fn:() => { const i = G.inv.indexOf(it); if (i < 0) return; G.gold += matSellPrice(it); sfx("coin", { vol: 0.7 }); G.inv.splice(i,1); saveGame(); openWarehouse(); } }
     ]));
     const h2 = document.createElement("h3"); h2.textContent = "倉庫（引き出す・売る）"; body.appendChild(h2);
     if (!G.warehouse.length) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "倉庫は空です。"; body.appendChild(p); }
@@ -1636,7 +1640,7 @@ function openWarehouse() {
         if (got.length) modal("💡 レシピを思いついた", got.map(n => "「" + n + "」").join("\n"), null, [{ label:"戻る", primary:true, fn:openWarehouse }]);
         else openWarehouse();
       } },
-      { label:"売る " + matSellPrice(it) + "G", fn:() => { const i = G.warehouse.indexOf(it); if (i < 0) return; G.gold += matSellPrice(it); G.warehouse.splice(i,1); saveGame(); openWarehouse(); } }
+      { label:"売る " + matSellPrice(it) + "G", fn:() => { const i = G.warehouse.indexOf(it); if (i < 0) return; G.gold += matSellPrice(it); sfx("coin", { vol: 0.7 }); G.warehouse.splice(i,1); saveGame(); openWarehouse(); } }
     ]));
   });
 }
@@ -1647,7 +1651,7 @@ function openSell() {
     if (G.inv.length) matSortBar(body, openSell);
     sortMats(G.inv).forEach(it => listBtn(body, it.name + "（" + it.state + "） " + matSellPrice(it) + "G", () => {
       const i = G.inv.indexOf(it); if (i < 0) return;
-      G.gold += matSellPrice(it); G.inv.splice(i,1); saveGame(); openSell();
+      G.gold += matSellPrice(it); sfx("coin", { vol: 0.7 }); G.inv.splice(i,1); saveGame(); openSell();
     }));
   });
 }
@@ -1663,7 +1667,7 @@ function openScroll() {
       const b = listBtn2(body, bp.name + (G.backpack === n ? "（所持中）" : owned ? "（より大きいものを所持）" : ""), "所持上限 +" + bp.kg + "kg・" + bp.price.toLocaleString() + "G", () => {
         if (owned) return;
         if (G.gold < bp.price) { modal("お金が足りない", bp.name + " は " + bp.price.toLocaleString() + "G です。素材を売って稼ぎましょう。", null, [{ label:"戻る", fn:openScroll }]); return; }
-        G.gold -= bp.price; G.backpack = n; saveGame();
+        G.gold -= bp.price; sfx("coin", { vol: 0.7 }); G.backpack = n; saveGame();
         modal("バックパックを買った", bp.name + " を手に入れた！\n所持上限が " + carryCap() + "kg になった。", null, [{ label:"戻る", primary:true, fn:openScroll }]);
       });
       if (owned) b.disabled = true;
@@ -1675,7 +1679,7 @@ function openScroll() {
     const bk = listBtn2(body, "簡易調理キット" + (G.cookKit ? "（所持中）" : ""), COOK_KIT_PRICE.toLocaleString() + "G・ダンジョン内でいつでも調理できる", () => {
       if (G.cookKit) return;
       if (G.gold < COOK_KIT_PRICE) { modal("お金が足りない", "簡易調理キットは " + COOK_KIT_PRICE.toLocaleString() + "G です。素材を売って稼ぎましょう。", null, [{ label:"戻る", fn:openScroll }]); return; }
-      G.gold -= COOK_KIT_PRICE; G.cookKit = true; saveGame();
+      G.gold -= COOK_KIT_PRICE; sfx("coin", { vol: 0.7 }); G.cookKit = true; saveGame();
       modal("簡易調理キットを買った", "簡易調理キットを手に入れた！\nダンジョンの中でいつでも調理できるようになった。", null, [{ label:"戻る", primary:true, fn:openScroll }]);
     });
     if (G.cookKit) bk.disabled = true;
@@ -1683,7 +1687,7 @@ function openScroll() {
     listBtn2(body, "毒消し草を買う（所持 " + countItem(ANTIDOTE) + "）", ANTIDOTE_PRICE + "G・食べると毒が治る・傷まない・" + MAT_DEF[ANTIDOTE].kg + "kg", () => {
       if (G.gold < ANTIDOTE_PRICE) { modal("お金が足りない", "毒消し草は " + ANTIDOTE_PRICE + "G です。", null, [{ label:"戻る", fn:openScroll }]); return; }
       if (!addItem(ANTIDOTE, 1, {})) { modal("持てない", "所持上限を超えます。", null, [{ label:"戻る", fn:openScroll }]); return; }
-      G.gold -= ANTIDOTE_PRICE; saveGame(); openScroll();
+      G.gold -= ANTIDOTE_PRICE; sfx("coin", { vol: 0.7 }); saveGame(); openScroll();
     });
     const hs = document.createElement("h3"); hs.textContent = "スクロール"; body.appendChild(hs);
     const ps2 = document.createElement("p"); ps2.className = "status-line"; ps2.textContent = "1枚 2,000G。読むと無くなり、その属性の魔法を始められます。"; body.appendChild(ps2);
@@ -1694,7 +1698,7 @@ function openScroll() {
           for (const m of aliveMembers()) {
             listBtn(b2, m.name + (m.magic[a] ? "（習得済み）" : ""), () => {
               if (m.magic[a]) return;
-              G.gold -= 2000; startAttr(m, a, "dungeon-log"); saveGame();
+              G.gold -= 2000; sfx("coin", { vol: 0.7 }); startAttr(m, a, "dungeon-log"); saveGame();
               modal("魔法を始めた", m.name + " は " + a + "魔法を始めた！（Lv1）", null, [{ label:"戻る", primary:true, fn:openScroll }]);
             }, { disabled: !!m.magic[a] });
           }
@@ -1742,7 +1746,7 @@ function openGearShop(kind) {
       if (i >= stock) return;
       listBtn(body, it.name + "（" + (isW ? "攻撃+" + it.atk : "防御+" + it.def) + "／" + it.price + "G）", () => {
         if (G.gold < it.price) { modal("お金が足りない", "素材を売って稼ぎましょう。", null, [{ label:"戻る", fn:() => openGearShop(kind) }]); return; }
-        G.gold -= it.price; G.gear.push({ kind, idx: i }); saveGame(); openGearShop(kind);
+        G.gold -= it.price; sfx("coin", { vol: 0.7 }); G.gear.push({ kind, idx: i }); saveGame(); openGearShop(kind);
       });
     });
     const h2 = document.createElement("h3"); h2.textContent = "売る（未装備のもの）"; body.appendChild(h2);
@@ -1753,7 +1757,7 @@ function openGearShop(kind) {
       any = true;
       listBtn(body, gearName(g) + " を売る（" + Math.floor(gearPrice(g) / 2) + "G）", () => {
         const gi = G.gear.indexOf(g); if (gi < 0) return;
-        G.gold += Math.floor(gearPrice(g) / 2); G.gear.splice(gi, 1); saveGame(); openGearShop(kind);
+        G.gold += Math.floor(gearPrice(g) / 2); sfx("coin", { vol: 0.7 }); G.gear.splice(gi, 1); saveGame(); openGearShop(kind);
       });
     });
     if (!any) { const p = document.createElement("p"); p.className = "status-line"; p.textContent = "売れる装備品がありません。"; body.appendChild(p); }
@@ -1838,7 +1842,7 @@ function openGuild() {
       const nm = NPC_NAMES[(G.day + k * 3 + G.party.length) % NPC_NAMES.length] + (k ? "・" + (k+1) : "");
       listBtn(body, nm + "（冒険者Lv" + lv + "）同行 " + cost + "G", () => {
         if (G.gold < cost) { modal("お金が足りない", cost + "G 必要です。", null, [{ label:"戻る", fn:openGuild }]); return; }
-        G.gold -= cost; const m = newMember(nm.split("・")[0]); m.advLv = lv; m.hp = maxHp(m); m.mp = maxMp(m);
+        G.gold -= cost; sfx("coin", { vol: 0.7 }); const m = newMember(nm.split("・")[0]); m.advLv = lv; m.hp = maxHp(m); m.mp = maxMp(m);
         const bias = pick(ALL_SKILLS); m.skills[bias].lv = clamp(1 + Math.floor(lv / 2), 1, 10);
         G.party.push(m); saveGame(); openGuild();
       });
@@ -1868,6 +1872,7 @@ function doInn() {
   const cost = INN_COST * G.party.length;
   if (G.gold < cost) { modal("宿屋", "宿代が足りません（" + G.party.length + "人で " + cost + "G）。素材を売って稼ぎましょう。", null, [{ label:"戻る", primary:true, fn:renderBase }]); return; }
   G.gold -= cost;
+  sfx("coin", { vol: 0.7 });
   const spoiled = advanceDay();
   for (const m of G.party) { m.hp = maxHp(m); m.mp = maxMp(m); m.hunger = 100; m.poison = false; }
   saveGame();
@@ -2020,6 +2025,7 @@ const EVENTS_BY_DUN = { 1: LAYER_EVENTS, 2: LAYER_EVENTS2, 3: LAYER_EVENTS3, 4: 
 function vKey() { return (G.dungeon || 1) + ":" + (DUN ? DUN.layer : 1); }
 function enterLayer(layer, fromAbove) {
   bgmSet("dungeon");
+  sfx("door", { vol: 0.8 });
   const g = genMap(layer);
   const events = {}; const used = new Set(); const camps = new Set();
   const spots = g.floors.filter(f => !(f[0] === g.start[0] && f[1] === g.start[1]) && !(f[0] === g.goal[0] && f[1] === g.goal[1]));
@@ -2286,7 +2292,7 @@ function stepVec(dx, dy) {
   if (!canWalk()) return;
   const nx = DUN.x + dx, ny = DUN.y + dy;
   if (cellAt(nx, ny) === 1) { return; }
-  DUN.x = nx; DUN.y = ny; onStep();
+  DUN.x = nx; DUN.y = ny; sfx("step", { vol: 0.45 }); onStep();
 }
 function stepForward(sign) { const d = DIRS[DUN.dir]; stepVec(d[0] * sign, d[1] * sign); }
 /* 平行移動: sign=1 で左、-1 で右（向きは変わらない） */
@@ -2531,6 +2537,7 @@ function startBattle() {
   BTL.preemptive = Math.random() * 100 < pre;
   showScreen("screen-battle");
   bgmSet(def.id === boss.id ? "boss" : "battle");
+  sfx(def.id === boss.id ? "roar" : "growl", { vol: 0.85 });
   $("battle-img").src = "assets/monsters/" + def.img + ".jpg";
   $("monster-wrap").classList.remove("defeated");
   const ap = $("appear-text"); const apText = def.name + " が現れた！"; ap.textContent = apText; ap.style.fontSize = (apText.length <= 12 ? 27 : apText.length <= 15 ? 23 : apText.length <= 18 ? 20 : 17) + "px"; ap.classList.remove("show"); void ap.offsetWidth; ap.classList.add("show");
@@ -2738,7 +2745,7 @@ function execAction(a, c) {
   if (c.kind === "sword" || c.kind === "bow") {
     const skill = "剣";   // 弓（kind "bow"）は v1.11 で廃止。古いコマンドが来ても剣として扱う
     if (Math.random() * 100 < hitChance(a, skill)) {
-      if (c.kind === "sword") sfxSlash(); else sfxBow();
+      sfx("slash");
       let dmg = physDamage(a, skill, c.kind === "sword" ? 10 : 9);
       const crit = hasSword(a, 3) && Math.random() < 0.2;
       if (crit) dmg = Math.round(dmg * 1.5);
@@ -2747,7 +2754,7 @@ function execAction(a, c) {
       damageMonster(dmg, elems);
       if (hasSword(a, 4)) { const h = Math.max(1, Math.floor(dmg / 4)); const before = a.hp; a.hp = Math.min(maxHp(a), a.hp + h); if (a.hp > before) logLine("battle-log", a.name + " は深淵の聖剣で命を吸った（HP +" + (a.hp - before) + "）", "good"); }
       gainSkillXp(a, skill, 10, "battle-log"); gainSkillXp(a, "観察", 4, "battle-log");
-    } else { sfxMiss(); logLine("battle-log", a.name + " の " + skill + "攻撃は外れた", ""); }
+    } else { sfx("whoosh"); logLine("battle-log", a.name + " の " + skill + "攻撃は外れた", ""); }
     return;
   }
   if (c.kind === "defend") { a.defending = true; logLine("battle-log", a.name + " は防御の構えをとっている", ""); return; }
@@ -2800,7 +2807,7 @@ function castSpell(a, s) {
     return;
   }
   if (s.type === "回単") {
-    sfxHeal();
+    sfx("shimmer");
     if (s.name === "復活") {
       const dead = G.party.find(m => m.hp <= 0);
       if (dead) { dead.hp = Math.floor(maxHp(dead) / 2); logLine("battle-log", dead.name + " が復活した！", "good"); return; }
@@ -2812,7 +2819,7 @@ function castSpell(a, s) {
     return;
   }
   if (s.type === "回全") {
-    sfxHeal();
+    sfx("shimmer");
     const heal = Math.round(POW["回全"][s.lv - 1] * (1 + (lv - 1) * 0.1));
     for (const m of aliveMembers()) m.hp = Math.min(maxHp(m), m.hp + heal);
     logLine("battle-log", a.name + " の " + s.name + "！全員の HP +" + heal, "good");
@@ -2896,8 +2903,8 @@ function enemyTurn() {
   const targets = aliveMembers(); if (!targets.length) return;
   const t = pick(targets);
   let hit = 82; if (BTL.buffs["浮遊"] > 0) hit -= 20;
-  if (Math.random() * 100 >= hit) { sfxMiss(); logLine("battle-log", BTL.mon.name + " の攻撃は " + t.name + " に当たらなかった", ""); return; }
-  if (hasSword(t, 6) && Math.random() < 0.1) { sfxMiss(); logLine("battle-log", t.name + " は霜華の聖剣で " + BTL.mon.name + " の攻撃を受け流した！", "good"); return; }
+  if (Math.random() * 100 >= hit) { sfx("whoosh"); logLine("battle-log", BTL.mon.name + " の攻撃は " + t.name + " に当たらなかった", ""); return; }
+  if (hasSword(t, 6) && Math.random() < 0.1) { sfx("whoosh"); logLine("battle-log", t.name + " は霜華の聖剣で " + BTL.mon.name + " の攻撃を受け流した！", "good"); return; }
   let dmg = BTL.mon.atk - baseDef(t) - equipDef(t);
   if (t.hunger <= 30) dmg = Math.round(dmg * 1.1);
   if (BTL.buffs["防御"] > 0 || (G.buffs && G.buffs["防御"] > 0)) dmg *= 0.8;
@@ -2905,7 +2912,7 @@ function enemyTurn() {
   dmg = Math.max(1, Math.round(dmg));
   if (t.shield > 0) { const absorbed = Math.min(t.shield, dmg); t.shield -= absorbed; dmg -= absorbed; logLine("battle-log", "聖壁が " + absorbed + " ダメージを肩代わりした", "good"); }
   t.hp = Math.max(0, t.hp - dmg);
-  sfxThud();
+  sfx("hit");
   logLine("battle-log", BTL.mon.name + " の攻撃！" + t.name + " に " + dmg + " ダメージ", "bad");
   if (BTL.mon.layer >= 4 && Math.random() < 0.2 && t.hp > 0) {
     if (hasSword(t, 1)) logLine("battle-log", t.name + " は暁光の聖剣に守られ、毒を受けなかった", "good");
@@ -3008,34 +3015,121 @@ function playFanfare(bars) {
     if (har) fmNote(tt, midiF(har), qb * ev[2] * 0.96, { ratio: 2.0, index: 4, indexEnd: 0.5, gain: 0.068 });
   }
 }
-/* ===== 効果音（Web Audio合成。BGMと音声基盤を共有し、オン/オフはBGMとは独立） ===== */
-let sfxGain = null;
+/* NONO GAMES 標準の効果音モジュール（nono-sfx v1, 2026-12-07）
+   - 録音素材: Kenney の CC0 パック（Impact Sounds / RPG Audio / Interface Sounds）を MP3 にしたもの。
+     ゲームは使う分だけ assets/sfx/ に写し、SFX_FILES に「名前: [ファイル, ...]」で並べる（複数なら毎回ランダム）。
+   - 合成音: 動物の声など素材にないものは Web Audio で作る（SFX_SYNTH）。
+   - 音はゲームの AudioContext（AC）と主音量（master）に流す。BGM の ON/OFF がそのまま効く。
+   使い方: sfxInit(AC, master, "assets/sfx/") を音の解錠後に1回、あとは sfx("名前", {vol, rate, pan})。 */
+const SFX = { ac:null, out:null, base:"", buf:{}, loading:{}, last:{} };
+const SFX_FILES = {};   // the game fills this: name -> [file, ...]
+const SFX_SYNTH = {};   // name -> function(ac, out, t, opt)
+function sfxInit(ac, master, base){
+  if(SFX.ac || !ac) return;
+  SFX.ac = ac; SFX.base = base || "assets/sfx/";
+  SFX.out = ac.createGain(); SFX.out.gain.value = 0.8; SFX.out.connect(master || ac.destination);
+  for(const k in SFX_FILES) for(const f of SFX_FILES[k]) sfxLoad(f);
+}
+function sfxLoad(f){
+  if(SFX.buf[f] || SFX.loading[f] || !SFX.ac) return;
+  SFX.loading[f] = true;
+  fetch(SFX.base + f).then(r=>r.arrayBuffer()).then(a=>new Promise((ok,ng)=>SFX.ac.decodeAudioData(a, ok, ng)))
+    .then(b=>{ SFX.buf[f]=b; }).catch(()=>{}).finally(()=>{ SFX.loading[f]=false; });
+}
+function sfx(name, opt){
+  const ac=SFX.ac; if(!ac || ac.state!=="running") return;
+  const o=opt||{}, t=ac.currentTime;
+  // the same sound at most every 40 ms (footsteps and hits pile up otherwise)
+  if(SFX.last[name] && t-SFX.last[name] < (o.gap||0.04)) return; SFX.last[name]=t;
+  let node = SFX.out;
+  if(o.pan && ac.createStereoPanner){ const p=ac.createStereoPanner(); p.pan.value=Math.max(-1,Math.min(1,o.pan)); p.connect(node); node=p; }
+  if(SFX_SYNTH[name]){ SFX_SYNTH[name](ac, node, t, o); return; }
+  const list=SFX_FILES[name]; if(!list) return;
+  const f=list[(Math.random()*list.length)|0], b=SFX.buf[f]; if(!b){ sfxLoad(f); return; }
+  const s=ac.createBufferSource(), g=ac.createGain();
+  s.buffer=b; s.playbackRate.value=(o.rate||1)*(1+(Math.random()-0.5)*(o.vary===undefined?0.08:o.vary));
+  g.gain.value=o.vol===undefined?1:o.vol; s.connect(g); g.connect(node); s.start(t);
+}
+/* ---- synth helpers ---- */
+function sfxNoise(ac, sec){
+  const n=Math.floor(ac.sampleRate*sec), b=ac.createBuffer(1,n,ac.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=Math.random()*2-1; return b;
+}
+function sfxEnv(g, t, a, peak, hold, rel){
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a);
+  g.gain.setValueAtTime(peak,t+a+hold); g.gain.exponentialRampToValueAtTime(0.0001,t+a+hold+rel);
+}
+// a voiced animal cry: a buzzy tone through two formant filters, pitch following a contour [[time, Hz], ...]
+function sfxVoice(ac, out, t, contour, o){
+  const osc=ac.createOscillator(), vib=ac.createOscillator(), vg=ac.createGain(), f1=ac.createBiquadFilter(), f2=ac.createBiquadFilter(), g=ac.createGain(), mix=ac.createGain();
+  osc.type="sawtooth"; f1.type="bandpass"; f1.frequency.value=o.f1||700; f1.Q.value=4; f2.type="bandpass"; f2.frequency.value=o.f2||1500; f2.Q.value=6;
+  vib.frequency.value=o.vibHz||5; vg.gain.value=o.vib||6; vib.connect(vg); vg.connect(osc.frequency);
+  osc.frequency.setValueAtTime(contour[0][1], t);
+  for(const [dt,hz] of contour.slice(1)) osc.frequency.exponentialRampToValueAtTime(hz, t+dt);
+  const end=contour[contour.length-1][0];
+  osc.connect(f1); osc.connect(f2); f1.connect(mix); f2.connect(mix); mix.connect(g); g.connect(out);
+  sfxEnv(g, t, o.att||0.05, o.vol||0.35, Math.max(0,end-(o.att||0.05)-(o.rel||0.3)), o.rel||0.3);
+  if(o.breath){ const n=ac.createBufferSource(), nf=ac.createBiquadFilter(), ng=ac.createGain(); n.buffer=sfxNoise(ac,end+0.1);
+    nf.type="bandpass"; nf.frequency.value=o.f1||700; nf.Q.value=1.5; n.connect(nf); nf.connect(ng); ng.connect(out); sfxEnv(ng,t,0.02,o.breath,Math.max(0,end-0.2),0.15); n.start(t); n.stop(t+end+0.1); }
+  osc.start(t); vib.start(t); osc.stop(t+end+0.05); vib.stop(t+end+0.05);
+}
+function sfxPuff(ac, out, t, sec, hz, q, vol){
+  const n=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); n.buffer=sfxNoise(ac,sec);
+  f.type="bandpass"; f.frequency.value=hz; f.Q.value=q; n.connect(f); f.connect(g); g.connect(out); sfxEnv(g,t,0.01,vol,sec*0.3,sec*0.6); n.start(t); n.stop(t+sec);
+}
+/* ---- standard synth voices ---- */
+SFX_SYNTH.howl   = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,380],[0.35,640],[1.3,600],[1.9,430]],{f1:800,f2:1600,vib:9,vibHz:5.5,att:0.25,rel:0.6,vol:0.3*(o.vol||1),breath:0.04});
+SFX_SYNTH.bark   = (ac,out,t,o)=>{ for(let k=0;k<(o.times||2);k++) sfxVoice(ac,out,t+k*0.22,[[0,330],[0.05,420],[0.14,260]],{f1:650,f2:1400,vib:0,att:0.01,rel:0.08,vol:0.45*(o.vol||1),breath:0.12}); };
+SFX_SYNTH.growl  = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,90],[0.4,110],[0.9,85]],{f1:350,f2:900,vib:20,vibHz:28,att:0.08,rel:0.25,vol:0.4*(o.vol||1),breath:0.1});
+SFX_SYNTH.roar   = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,140],[0.25,220],[0.9,170],[1.3,110]],{f1:500,f2:1100,vib:25,vibHz:22,att:0.06,rel:0.4,vol:0.45*(o.vol||1),breath:0.2});
+SFX_SYNTH.yelp   = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,700],[0.08,1000],[0.25,600]],{f1:900,f2:2000,vib:0,att:0.01,rel:0.12,vol:0.3*(o.vol||1)});
+SFX_SYNTH.sniff  = (ac,out,t,o)=>{ for(let k=0;k<3;k++) sfxPuff(ac,out,t+k*0.13,0.09,2600,2,0.25*(o.vol||1)); };
+SFX_SYNTH.breath = (ac,out,t,o)=>sfxPuff(ac,out,t,0.5,900,0.8,0.12*(o.vol||1));
+SFX_SYNTH.whoosh = (ac,out,t,o)=>{ const n=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); n.buffer=sfxNoise(ac,0.3);
+  f.type="bandpass"; f.Q.value=3; f.frequency.setValueAtTime(600,t); f.frequency.exponentialRampToValueAtTime(3000,t+0.22);
+  n.connect(f); f.connect(g); g.connect(out); sfxEnv(g,t,0.04,0.3*(o.vol||1),0.06,0.18); n.start(t); n.stop(t+0.3); };
+SFX_SYNTH.shimmer= (ac,out,t,o)=>{ [0,0.07,0.14,0.21].forEach((d,i)=>{ const s=ac.createOscillator(), g=ac.createGain(); s.type="triangle";
+  s.frequency.value=[660,880,990,1320][i]*(o.low?0.5:1); s.connect(g); g.connect(out); sfxEnv(g,t+d,0.01,0.08*(o.vol||1),0.05,0.5); s.start(t+d); s.stop(t+d+0.7); }); };
+
+/* FULL COURSE の割り当て（v1.32）: 使う分だけ assets/sfx/ に写してある */
+Object.assign(SFX_FILES, {
+  step:    ["footstep_concrete_000.mp3", "footstep_concrete_001.mp3", "footstep_concrete_002.mp3", "footstep_concrete_003.mp3", "footstep_concrete_004.mp3"],
+  slash:   ["knifeSlice.mp3", "knifeSlice2.mp3"],
+  hit:     ["impactPunch_medium_000.mp3", "impactPunch_medium_002.mp3", "impactSoft_medium_001.mp3"],
+  door:    ["doorOpen_1.mp3", "doorOpen_2.mp3"],
+  cook:    ["chop.mp3", "metalPot1.mp3", "metalPot2.mp3"],
+  coin:    ["handleCoins.mp3", "handleCoins2.mp3"],
+  click:   ["click_001.mp3", "click_002.mp3"],
+  confirm: ["confirmation_001.mp3"],
+  error:   ["error_001.mp3"],
+  book:    ["bookOpen.mp3", "bookFlip1.mp3"]
+});
+
+/* ===== 効果音（v1.32 で標準 nono-sfx に移行） =====
+   録音素材と標準の合成音（whoosh／shimmer／鳴き声など）は、上の nono-sfx モジュールの sfx() で鳴らす。
+   ここに残すのは属性で音程が変わる魔法音だけ（相当する録音・標準合成がないため）。
+   出力は SFX.out（→ masterGain）に載せるので、BGM のオン／オフ（♪）に効果音も連動する */
 function sfxReady() {
   bgmInit();
   if (!AC) return false;
-  if (!sfxGain) { try { sfxGain = AC.createGain(); sfxGain.gain.value = 0.55; sfxGain.connect(AC.destination); } catch (e) { return false; } }
   if (AC.state !== "running") AC.resume();
-  return true;
+  return !!(SFX.out || masterGain);
 }
-function sfxNoise(t0, dur, f0, f1, vol, type, q) {
+function fcOut() { return SFX.out || masterGain; }
+function fcNoise(t0, dur, f0, f1, vol, type, q) {
   const src = AC.createBufferSource(); src.buffer = noiseBuf;
   const fl = AC.createBiquadFilter(); fl.type = type || "bandpass"; fl.Q.value = q || 1;
   fl.frequency.setValueAtTime(f0, t0); fl.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + dur);
   const g = AC.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  src.connect(fl); fl.connect(g); g.connect(sfxGain); src.start(t0); src.stop(t0 + dur + 0.02);
+  src.connect(fl); fl.connect(g); g.connect(fcOut()); src.start(t0); src.stop(t0 + dur + 0.02);
 }
-function sfxTone(t0, dur, f0, f1, vol, type) {
+function fcTone(t0, dur, f0, f1, vol, type) {
   const o = AC.createOscillator(); o.type = type || "sine";
   o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur);
   const g = AC.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  o.connect(g); g.connect(sfxGain); o.start(t0); o.stop(t0 + dur + 0.02);
+  o.connect(g); g.connect(fcOut()); o.start(t0); o.stop(t0 + dur + 0.02);
 }
-function sfxSlash() { if (!sfxReady()) return; const t = AC.currentTime; sfxNoise(t, 0.13, 3400, 320, 0.85, "bandpass", 0.8); sfxTone(t, 0.1, 190, 60, 0.35); }
-function sfxBow() { if (!sfxReady()) return; const t = AC.currentTime; sfxNoise(t, 0.09, 900, 2600, 0.4, "bandpass", 1.2); sfxTone(t + 0.07, 0.09, 150, 55, 0.5); sfxNoise(t + 0.07, 0.06, 500, 200, 0.4, "lowpass", 0.7); }
-function sfxMagic(attr) { if (!sfxReady()) return; const t = AC.currentTime; const base = { "火": 160, "水": 520, "風": 700, "土": 110, "光": 880, "闇": 90 }[attr] || 300; sfxTone(t, 0.22, base * 2, base, 0.38, "sawtooth"); sfxNoise(t, 0.18, base * 4, base, 0.28, "bandpass", 1); }
-function sfxHeal() { if (!sfxReady()) return; const t = AC.currentTime; sfxTone(t, 0.18, 660, 660, 0.22); sfxTone(t + 0.09, 0.26, 880, 880, 0.22); }
-function sfxThud() { if (!sfxReady()) return; const t = AC.currentTime; sfxTone(t, 0.14, 130, 45, 0.6); sfxNoise(t, 0.08, 400, 120, 0.35, "lowpass", 0.7); }
-function sfxMiss() { if (!sfxReady()) return; const t = AC.currentTime; sfxNoise(t, 0.08, 1000, 2400, 0.2, "bandpass", 1.4); }
+function sfxMagic(attr) { if (!sfxReady()) return; const t = AC.currentTime; const base = { "火": 160, "水": 520, "風": 700, "土": 110, "光": 880, "闇": 90 }[attr] || 300; fcTone(t, 0.22, base * 2, base, 0.38, "sawtooth"); fcNoise(t, 0.18, base * 4, base, 0.28, "bandpass", 1); }
 let inGesture = false;   // v1.31： click／touchend の呼び出し中だけ true。音声の生成はこの中でのみ行う
 function bgmInit() {
   if (AC) { if (AC.state !== "running" && AC.resume) AC.resume(); return; }
@@ -3052,6 +3146,7 @@ function bgmInit() {
     noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.5, AC.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    sfxInit(AC, masterGain, "assets/sfx/");   // v1.32： 標準効果音の初期化（BGM の主音量に流すので ♪ に連動）
     seqNext = AC.currentTime + 0.1; seqStep = 0;
     setInterval(bgmScheduler, 25);
   } catch (e) { AC = null; }
@@ -3183,7 +3278,7 @@ function useStairs() {
   const atStart = DUN.x === DUN.start[0] && DUN.y === DUN.start[1];
   const atGoal = DUN.x === DUN.goal[0] && DUN.y === DUN.goal[1];
   if (atStart) {
-    if (DUN.layer === 1) { DUN = null; saveGame(); renderBase(); }
+    if (DUN.layer === 1) { DUN = null; sfx("door", { vol: 0.8 }); saveGame(); renderBase(); }
     else enterLayer(DUN.layer - 1, false);
   } else if (atGoal && DUN.layer < 5) enterLayer(DUN.layer + 1, true);
 }
