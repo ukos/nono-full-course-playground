@@ -146,7 +146,7 @@
   <button class="btn" id="btn-continue">つづきから</button>
   <button class="btn" id="btn-bgm">BGM：オン</button>
   <p class="muted" style="margin-top:12px;">潜って、狩って、持ち帰って、調理して、食べて強くなる。最下層の大物を狩り、伝説のフルコースを完成させよう。</p>
-  <div class="version-label">v1.32</div>
+  <div class="version-label">v1.33</div>
 </div>
 
 <!-- 街画面 -->
@@ -2994,6 +2994,55 @@ function songHarmony(mel, tones) {
   cand.sort((a, b) => pref.indexOf(mel - a) - pref.indexOf(mel - b));
   return cand[0];
 }
+/* ===== BGM編曲テンプレート（2026-12-12 標準）の再生基盤 =====
+   v1.33 で編曲テンプレートを本編へ反映（試聴版 bgm-trial.html でのユーザー試聴判定を経て採用）。
+   性格プロファイル: title=躍動 vivid / town=穏やか calm / ファンファーレ=荘厳 grand（数値はテンプレート正本の実測値、躍動の wet は「薄め（目安）」） */
+let RICH = true;
+let bgmBus = null, revConv = null, revGain = null, leadBus = null, dlyNode = null, dlyFb = null, dlyGain = null, richCur = "";
+const RICH_PROFILES = {
+  vivid: { ir: 1.6, stereo: true,  wet: 0.16, dlyBeats: 0.75, fb: 0.25, dwet: 0.08, bus: 0.78, shadow: 0.045 },
+  calm:  { ir: 2.4, stereo: false, wet: 0.26, dlyBeats: 1.00, fb: 0.22, dwet: 0.09, bus: 0.82, shadow: 0.042 },
+  grand: { ir: 2.4, stereo: false, wet: 0.34, dlyBeats: 0.75, fb: 0.28, dwet: 0.13, bus: 0.78, shadow: 0.085 }
+};
+const IR_CACHE = {};
+function makeImpulse(sec, stereo) {
+  const key = sec + (stereo ? "s" : "m");
+  if (IR_CACHE[key]) return IR_CACHE[key];
+  const len = Math.max(1, Math.floor(AC.sampleRate * sec));
+  const buf = AC.createBuffer(stereo ? 2 : 1, len, AC.sampleRate);
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+    const d = buf.getChannelData(ch);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+  }
+  IR_CACHE[key] = buf; return buf;
+}
+function richNodesInit() {
+  bgmBus = AC.createGain(); bgmBus.connect(masterGain);
+  revConv = AC.createConvolver(); revGain = AC.createGain(); revGain.gain.value = 0;
+  bgmBus.connect(revConv); revConv.connect(revGain); revGain.connect(masterGain);
+  leadBus = AC.createGain(); leadBus.connect(bgmBus);
+  dlyNode = AC.createDelay(2.0); dlyFb = AC.createGain(); dlyFb.gain.value = 0; dlyGain = AC.createGain(); dlyGain.gain.value = 0;
+  leadBus.connect(dlyNode); dlyNode.connect(dlyFb); dlyFb.connect(dlyNode); dlyNode.connect(dlyGain); dlyGain.connect(masterGain);
+}
+function richKeyNow() {
+  if (!RICH || !bgmBus || !AC) return "";
+  if (AC.currentTime < fanfareEnd) return "grand";
+  return curTheme === "title" ? "vivid" : curTheme === "town" ? "calm" : "";
+}
+function richApply() {
+  if (!bgmBus || !AC) return;
+  const key = RICH ? richKeyNow() : "", P = RICH_PROFILES[key];
+  if (P) dlyNode.delayTime.setTargetAtTime(P.dlyBeats * 60 / (key === "grand" ? 104 : (THEMES[curTheme] && THEMES[curTheme].bpm) || 104), AC.currentTime, 0.05);
+  if (key === richCur) return;
+  richCur = key;
+  const t = AC.currentTime;
+  if (!P) { revGain.gain.setTargetAtTime(0, t, 0.1); dlyGain.gain.setTargetAtTime(0, t, 0.1); bgmBus.gain.setTargetAtTime(1, t, 0.1); return; }
+  revConv.buffer = makeImpulse(P.ir, P.stereo);
+  revGain.gain.setTargetAtTime(P.wet, t, 0.1);
+  dlyFb.gain.setTargetAtTime(P.fb, t, 0.05);
+  dlyGain.gain.setTargetAtTime(P.dwet, t, 0.1);
+  bgmBus.gain.setTargetAtTime(P.bus, t, 0.1);
+}
 let fanfareEnd = 0;
 /* 料理完成のファンファーレ（木星）： bars は小節数（通常料理=2、★=8）。鳴っている間は通常BGMを止める */
 function playFanfare(bars) {
@@ -3002,19 +3051,38 @@ function playFanfare(bars) {
   if (!AC || !masterGain) return;
   const t0 = AC.currentTime + 0.06, qb = 60 / 104;
   fanfareEnd = t0 + bars * 3 * qb + 0.1;
+  richApply();
+  const rich = RICH && bgmBus, busOut = rich ? "bus" : undefined, leadOut = rich ? "lead" : undefined;
+  /* フレーズ強弱（テンプレート標準カーブを24拍に適用: 0.82 → 1.15（72%地点） → 0.90） */
+  const phGain = b => { const p = b / 24; return p < 0.72 ? 0.82 + 0.33 * (p / 0.72) : 1.15 - 0.25 * ((p - 0.72) / 0.28); };
+  /* 和声の緊張と解決（小節単位）: 属和音 Bb・借用和音 Ab の小節は内声 ×1.22、その直後の主和音小節は ×0.85 */
+  const barChord = bi => JUP_CH[bi * 3];
+  const innerOf = bi => { const c = barChord(bi); if (c === "Bb" || c === "Ab") return 1.22; if (bi > 0 && (barChord(bi - 1) === "Bb" || barChord(bi - 1) === "Ab")) return 0.85; return 1.0; };
   for (let b = 0; b < bars * 3; b++) {
     const ch = JUP_CH[b], tt = t0 + b * qb;
-    if (b % 3 === 0) for (const m of JUP_TONES[ch]) fmNote(tt, midiF(m), qb * 3 * 1.05, { ratio: 2.0, index: 1.0, indexEnd: 0.3, attack: 0.25, gain: 0.030 });
-    fmNote(tt, midiF(JUP_ROOTS[ch]), qb * 0.95, { ratio: 1.0, index: 6, indexEnd: 0.7, gain: 0.11 });
+    if (b % 3 === 0) for (const m of JUP_TONES[ch]) fmNote(tt, midiF(m), qb * 3 * 1.05, { ratio: 2.0, index: 1.0, indexEnd: 0.3, attack: 0.25, gain: 0.030 * (rich ? phGain(b) : 1), out: busOut });
+    /* 低音: RICH ではピチカート化（長さ上限 0.34 秒） */
+    fmNote(tt, midiF(JUP_ROOTS[ch]), rich ? Math.min(qb * 0.95, 0.34) : qb * 0.95, { ratio: 1.0, index: 6, indexEnd: 0.7, gain: 0.11 * (rich ? phGain(b) : 1), out: busOut });
+    if (rich) {
+      /* 内声アルペジオ（8分刻み: 根音・3度・5度・3度・最高音・5度）。★版は前半（拍0〜11）を薄くし、後半で最大厚にする対比 */
+      const bi = Math.floor(b / 3), thin = (bars === 8 && b < 12) ? 0.6 : 1.0;
+      const tones = JUP_TONES[ch], arpSeq = [0, 1, 2, 1, 3, 2];
+      for (let k = 0; k < 6; k++) fmNote(tt + k * qb / 2, midiF(tones[arpSeq[k]]), qb * 0.46, { ratio: 2.0, index: 1.6, indexEnd: 0.4, gain: 0.016 * innerOf(bi) * thin * phGain(b), out: busOut });
+      /* 山への駆け上がり: 最高音（拍17）到達の直前、拍16の後半に低音の上昇4音 */
+      if (bars === 8 && b === 16) for (let k = 0; k < 4; k++) fmNote(tt + k * qb / 2, midiF([39, 41, 43, 46][k]), qb * 0.4, { ratio: 1.0, index: 6, indexEnd: 0.7, gain: 0.09, out: busOut });
+    }
   }
   for (const ev of JUP_MEL) {
     if (ev[0] >= bars * 3) break;
     const tt = t0 + ev[0] * qb;
-    fmNote(tt, midiF(ev[1]), qb * ev[2] * 0.96, { ratio: 3.01, index: 5, indexEnd: 0.6, gain: 0.105 });
+    fmNote(tt, midiF(ev[1]), qb * ev[2] * 0.96, { ratio: 3.01, index: 5, indexEnd: 0.6, gain: 0.105 * (rich ? phGain(ev[0]) : 1), out: leadOut });
     const har = songHarmony(ev[1], JUP_TONES[JUP_CH[Math.floor(ev[0])]]);
-    if (har) fmNote(tt, midiF(har), qb * ev[2] * 0.96, { ratio: 2.0, index: 4, indexEnd: 0.5, gain: 0.068 });
+    if (har) fmNote(tt, midiF(har), qb * ev[2] * 0.96, { ratio: 2.0, index: 4, indexEnd: 0.5, gain: 0.068 * (rich ? phGain(ev[0]) : 1), out: leadOut });
+    /* 旋律のオクターブ・シャドウ（荘厳 0.085）。★版の前半は付けず、後半から厚くする */
+    if (rich && !(bars === 8 && ev[0] < 12)) fmNote(tt, midiF(ev[1] + 12), qb * ev[2] * 0.96, { ratio: 3.01, index: 3, indexEnd: 0.5, gain: RICH_PROFILES.grand.shadow * phGain(ev[0]), out: leadOut });
   }
 }
+
 /* NONO GAMES 標準の効果音モジュール（nono-sfx v1, 2026-12-07）
    - 録音素材: Kenney の CC0 パック（Impact Sounds / RPG Audio / Interface Sounds）を MP3 にしたもの。
      ゲームは使う分だけ assets/sfx/ に写し、SFX_FILES に「名前: [ファイル, ...]」で並べる（複数なら毎回ランダム）。
@@ -3147,6 +3215,7 @@ function bgmInit() {
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     sfxInit(AC, masterGain, "assets/sfx/");   // v1.32： 標準効果音の初期化（BGM の主音量に流すので ♪ に連動）
+    if (RICH) richNodesInit();
     seqNext = AC.currentTime + 0.1; seqStep = 0;
     setInterval(bgmScheduler, 25);
   } catch (e) { AC = null; }
@@ -3175,7 +3244,7 @@ function fmNote(t, freq, dur, o) {
   g.gain.setValueAtTime(0.0001, t);
   g.gain.linearRampToValueAtTime(o.gain, t + (o.attack || 0.005));
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  car.connect(g); g.connect(masterGain);
+  car.connect(g); g.connect(o.out === "lead" && leadBus ? leadBus : o.out === "bus" && bgmBus ? bgmBus : masterGain);
   car.start(t); mod.start(t); car.stop(t + dur + 0.05); mod.stop(t + dur + 0.05);
 }
 function noiseHit(t, dur, freq, gain, type) {
@@ -3201,6 +3270,7 @@ function bgmScheduler() {
   if (!AC || AC.state !== "running") return;
   if (seqNext < AC.currentTime - 0.25) { seqNext = AC.currentTime + 0.05; seqStep = 0; }
   while (seqNext < AC.currentTime + 0.12) {
+    richApply();
     if (bgmOn && AC.currentTime >= fanfareEnd) bgmStep(seqStep, seqNext);   // オフの間とファンファーレ中は音符を作らない（曲の進行だけ進める）
     const th = THEMES[curTheme];
     seqNext += 60 / th.bpm / 4; seqStep++;
@@ -3254,21 +3324,47 @@ function bgmSongStep(th, s, t) {
   const bar = Math.floor(s / 8) % 16, st = s % 8;
   const chord = HD_CHORDS[bar];
   const spb = 60 / th.bpm / 4, barDur = spb * 8;
+  const rich = RICH && bgmBus, busOut = rich ? "bus" : undefined, leadOut = rich ? "lead" : undefined;
+  /* フレーズ強弱（16小節を1フレーズ: 0.82 → 1.15（72%地点） → 0.90） */
+  const pp = s / 128, ph = pp < 0.72 ? 0.82 + 0.33 * (pp / 0.72) : 1.15 - 0.25 * ((pp - 0.72) / 0.28);
+  /* 厚みの対比: 導入2小節は薄く（シャドウ・アルペジオなし、低音は旧パターンを低音量で） */
+  const thinBar = bar < 2;
+  /* 和声の緊張と解決: 属和音 D（小節2・10）と借用和音 Eb（小節4・12）は内声 ×1.22、その直後は ×0.85 */
+  const inner = (bar === 2 || bar === 10 || bar === 4 || bar === 12) ? 1.22 : (bar === 3 || bar === 11 || bar === 5 || bar === 13) ? 0.85 : 1.0;
   if (st === 0) {
     for (const m of chord) {
-      fmNote(t, midiF(m), barDur * 1.05, { ratio: 2.0, index: 1.1, indexEnd: 0.35, attack: 0.3, gain: th.pad });
-      fmNote(t, midiF(m) * 1.004, barDur * 1.05, { ratio: 3.01, index: 0.7, indexEnd: 0.25, attack: 0.4, gain: th.pad * 0.7 });
+      fmNote(t, midiF(m), barDur * 1.05, { ratio: 2.0, index: 1.1, indexEnd: 0.35, attack: 0.3, gain: th.pad * (rich ? Math.min(ph * inner, 1.25) : 1), out: busOut });
+      fmNote(t, midiF(m) * 1.004, barDur * 1.05, { ratio: 3.01, index: 0.7, indexEnd: 0.25, attack: 0.4, gain: th.pad * 0.7 * (rich ? ph * inner : 1), out: busOut });
     }
-    fmNote(t, midiF(HD_BASS[bar][0] - 12), barDur * 1.02, { ratio: 1.0, index: 0.6, indexEnd: 0.3, attack: 0.08, gain: th.sub });
+    fmNote(t, midiF(HD_BASS[bar][0] - 12), barDur * 1.02, { ratio: 1.0, index: 0.6, indexEnd: 0.3, attack: 0.08, gain: th.sub, out: busOut });
   }
-  if (st === 0) fmNote(t, midiF(HD_BASS[bar][0]), spb * 3.6, { ratio: 1.0, index: 7, indexEnd: 0.8, gain: th.bass });
-  if (st === 4) fmNote(t, midiF(HD_BASS[bar][1]), spb * 3.6, { ratio: 1.0, index: 7, indexEnd: 0.8, gain: th.bass * 0.9 });
+  /* 山への駆け上がり（到達点の小節の直前: 小節7→8、11→12（Ebの山場）、15→ループ頭） */
+  const climb = !rich || thinBar ? null : (bar === 7 || bar === 15) ? [43, 45, 47, 50] : (bar === 11) ? [38, 40, 42, 45] : null;
+  if (rich && !thinBar) {
+    /* 内声アルペジオ（8分: 根音・5度・3度・5度）。効果音と中音域で競合しないよう控えめな音量 */
+    if (st % 2 === 0) {
+      const arpIdx = [0, 1, 2, 1][st / 2];
+      fmNote(t, midiF(chord[arpIdx] + 12), spb * 1.7, { ratio: 2.0, index: 2.2, indexEnd: 0.45, gain: th.pad * 1.1 * ph * inner, out: busOut });
+    }
+    /* 低音: ピチカートのパルス（4分パルス＋8分パルス×2 の骨格、長さ上限 0.34 秒） */
+    const pz = Math.min(spb * 3.6, 0.34);
+    if (st === 0) fmNote(t, midiF(HD_BASS[bar][0]), pz, { ratio: 1.0, index: 7, indexEnd: 0.8, gain: th.bass * ph, out: busOut });
+    if (st === 2) fmNote(t, midiF(HD_BASS[bar][0]), pz * 0.8, { ratio: 1.0, index: 6, indexEnd: 0.8, gain: th.bass * 0.45 * ph, out: busOut });
+    if (st === 4 && !climb) fmNote(t, midiF(HD_BASS[bar][1]), pz, { ratio: 1.0, index: 7, indexEnd: 0.8, gain: th.bass * 0.9 * ph, out: busOut });
+    if (st === 6 && !climb) fmNote(t, midiF(HD_BASS[bar][0]), pz * 0.8, { ratio: 1.0, index: 6, indexEnd: 0.8, gain: th.bass * 0.5 * ph, out: busOut });
+    if (climb && st >= 4) fmNote(t, midiF(climb[st - 4]), spb * 0.92, { ratio: 1.0, index: 6, indexEnd: 0.8, gain: th.bass * 0.8, out: busOut });
+  } else {
+    if (st === 0) fmNote(t, midiF(HD_BASS[bar][0]), spb * 3.6, { ratio: 1.0, index: 7, indexEnd: 0.8, gain: th.bass * (rich ? 0.8 : 1), out: busOut });
+    if (st === 4) fmNote(t, midiF(HD_BASS[bar][1]), spb * 3.6, { ratio: 1.0, index: 7, indexEnd: 0.8, gain: th.bass * 0.9 * (rich ? 0.8 : 1), out: busOut });
+  }
   const mel = HD_MEL[s];
   if (mel !== null && mel !== undefined) {
     const len = HD_LEN[s] || 1;
-    fmNote(t, midiF(mel), spb * len * 0.94, { ratio: 3.01, index: 5, indexEnd: 0.6, gain: th.lead });
+    fmNote(t, midiF(mel), spb * len * 0.94, { ratio: 3.01, index: 5, indexEnd: 0.6, gain: th.lead * (rich ? ph : 1), out: leadOut });
     const har = songHarmony(mel, chord);
-    if (har) fmNote(t, midiF(har), spb * len * 0.94, { ratio: 2.0, index: 4, indexEnd: 0.5, gain: th.har });
+    if (har) fmNote(t, midiF(har), spb * len * 0.94, { ratio: 2.0, index: 4, indexEnd: 0.5, gain: th.har * (rich ? ph : 1), out: leadOut });
+    /* 旋律のオクターブ・シャドウ（導入の薄い区間には付けない） */
+    if (rich && !thinBar) fmNote(t, midiF(mel + 12), spb * len * 0.94, { ratio: 3.01, index: 3, indexEnd: 0.5, gain: RICH_PROFILES[curTheme === "town" ? "calm" : "vivid"].shadow * ph, out: leadOut });
   }
 }
 
